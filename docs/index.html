@@ -7,6 +7,16 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Fieldscope · Signal analyzer</title>
     <style>
+      html {
+        scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom));
+      }
+      #video {
+        border-radius: 8px;
+        object-fit: cover;
+        width: 48px;
+        height: 36px;
+        vertical-align: middle;
+      }
       * {
         box-sizing: border-box;
       }
@@ -366,6 +376,7 @@
         font-family: var(--mono);
       }
       #toast {
+        pointer-events: none;
         position: fixed;
         bottom: calc(84px + env(safe-area-inset-bottom));
         z-index: 5;
@@ -428,13 +439,14 @@
             <path d="M3 11v4m5-9v14m5-17v20m5-16v12m5-8v4" /></svg
           >Fieldscope
         </div>
-        <span class="status" id="state">Demo</span>
+        <video hidden muted playsinline id="video" aria-label="Camera preview"></video
+        ><span class="status" id="state">Idle</span>
       </header>
       <section id="scope">
         <div>
           <div class="row">
             <h2 id="title">Acoustic spectrum</h2>
-            <time id="clock">00:00</time>
+            <time id="clock">—</time>
           </div>
           <div class="tabs" id="views">
             <button class="chosen">Spectrum</button><button>Waterfall</button><button>Waveform</button>
@@ -469,6 +481,7 @@
             ><button id="mark" data-icon="flag">Mark</button
             ><button id="snap" data-icon="camera" aria-label="Save chart as PNG"></button>
           </div>
+          <button class="wide" hidden id="resumeAudio">Resume microphone</button>
           <p id="info"></p>
         </div>
         <aside>
@@ -557,11 +570,15 @@
           <details>
             <summary>Gateway format</summary>
             <p>
-              Send one UTF-8 JSON object per reading, up to 20 per second per channel. Use a trusted
-              receiver with a valid certificate. Fieldscope sends no sensor data back. Times reflect
-              arrival on the phone.
+              Send exactly three fields per reading in one UTF-8 JSON object, up to 20 per second per
+              channel. Use a trusted receiver with a valid certificate. Fieldscope sends no sensor data
+              back. Times reflect arrival on the phone.
             </p>
-            <pre>{"channel":"magnetic","value":42.1}</pre>
+            <p>
+              Include the channel name in <code>channel</code>, a finite number in <code>value</code> and
+              <code>source</code> set to <code>sensor</code>. Only connect hardware you trust. The app
+              cannot independently verify its readings.
+            </p>
             <pre id="schema"></pre>
             <p>
               Use calibrated hardware for the desired bandwidth. Values appear as trends. The app cannot
@@ -569,21 +586,6 @@
               source or intent.
             </p>
           </details>
-        </div>
-        <div class="card">
-          <h2>Signal generator</h2>
-          <p>
-            Silent simulation with harmonics, a sweep and a noise floor. Starting demo stops live inputs.
-          </p>
-          <div class="row">
-            <label for="tone">Fundamental</label
-            ><select id="tone">
-              <option>50</option>
-              <option>60</option>
-              <option selected>440</option>
-              <option>1000</option></select
-            ><span>Hz</span><button id="demo">Run demo</button>
-          </div>
         </div>
         <button id="stop" class="wide">Stop all inputs</button>
       </section>
@@ -625,7 +627,7 @@
       </div>
     </nav>
     <div id="toast" role="status" hidden></div>
-    <video hidden muted playsinline id="video"></video>
+
     <script>
       "use strict";
       const $ = (id) => document.getElementById(id),
@@ -687,7 +689,13 @@
           "Motion",
           "m/s²",
           "scope",
-          "Acceleration magnitude. Gravity may be included. Mechanical motion is distinct from electromagnetic fields.",
+          "Linear acceleration magnitude and rotation rate. Only complete three-axis readings are used. Mechanical motion is distinct from electromagnetic fields.",
+        ],
+        heading: [
+          "Compass heading",
+          "°",
+          "radio",
+          "Direction of the top of the phone. Hold it flat. Requires a valid Safari compass reading. Heading does not measure magnetic field strength.",
         ],
         rotation: ["Rotation", "°/s", "scope", "Angular speed from the motion stream."],
         light: [
@@ -701,15 +709,14 @@
       $("schema").textContent = Object.entries(ext)
         .map(([k, [n, u]]) => k + " · " + n + " (" + u + ")")
         .join("\n");
-      const native = ["audio", "motion", "light"],
+      const native = ["audio", "motion", "light", "heading"],
         live = {},
         pending = {},
         series = {},
         latest = {},
         ref = {},
         recently = {};
-      let demo = true,
-        selected = "audio",
+      let selected = "audio",
         view = 0,
         frozen = false,
         peakHold = false,
@@ -721,38 +728,73 @@
         stream,
         cam,
         ws,
-        rate = 48000,
+        rate = null,
         peak = null,
         level = null,
         entropy = 0,
         cal = null,
-        lastMotion = 0;
+        lastAudioTime = -1,
+        lastVideoTime = -1,
+        sourceNode,
+        videoCallback,
+        cameraFrame = -1,
+        audioReadyAt = 0;
       const frame = document.createElement("canvas");
       frame.width = 48;
       frame.height = 36;
       const pix = frame.getContext("2d", { willReadFrequently: true });
-      const fresh = (k) => latest[k] && now() - latest[k].t < 2200;
+      const fresh = (k) => !!latest[k] && now() - latest[k].t < (k === "audio" ? 500 : 2200);
       function sample(k, v) {
-        if (!Number.isFinite(v)) return;
-        latest[k] = { t: now(), v };
+        if (frozen || !Number.isFinite(v)) return;
+        latest[k] = { t: now(), time: new Date().toISOString(), v };
       }
       function motion(e) {
-        lastMotion = now();
-        let a = e.acceleration;
-        if (a?.x == null) a = e.accelerationIncludingGravity;
-        if (a?.x != null) sample("motion", Math.hypot(a.x, a.y, a.z));
-        let r = e.rotationRate;
-        if (r?.alpha != null) sample("rotation", Math.hypot(r.alpha, r.beta, r.gamma));
+        if (!live.motion || !e.isTrusted) return;
+        const a = e.acceleration,
+          r = e.rotationRate;
+        if (a && [a.x, a.y, a.z].every(Number.isFinite)) sample("motion", Math.hypot(a.x, a.y, a.z));
+        if (r && [r.alpha, r.beta, r.gamma].every(Number.isFinite)) {
+          sample("rotation", Math.hypot(r.alpha, r.beta, r.gamma));
+          if (selected === "motion" && !fresh("motion") && !frozen) {
+            selected = "rotation";
+            cal = null;
+            ui();
+          }
+        }
+      }
+      function compass(e) {
+        if (!live.heading || !e.isTrusted) return;
+        const h = e.webkitCompassHeading,
+          a = e.webkitCompassAccuracy;
+        if (Number.isFinite(h) && h >= 0 && h < 360 && (a == null || (Number.isFinite(a) && a >= 0)))
+          sample("heading", h);
+        else delete latest.heading;
+      }
+      function clearAudio() {
+        if (!firstFrame) {
+          high.fill(-140);
+          wc.clearRect(0, 0, 720, 180);
+        }
+        firstFrame = true;
+        peak = level = null;
+        delete latest.audio;
       }
       function end(k) {
         delete pending[k];
         delete live[k];
+        if (!Object.keys(live).length) recording = false;
+        if (k === "heading") removeEventListener("deviceorientation", compass);
         delete latest[k];
         delete ref[k];
         delete recently[k];
         delete series[k];
         if (k === "audio") {
-          firstFrame = true;
+          $("resolution").textContent = "Start the microphone to read its sample rate.";
+          clearAudio();
+          sourceNode?.disconnect();
+          sourceNode = null;
+          lastAudioTime = -1;
+          rate = null;
           stream?.getTracks().forEach((t) => t.stop());
           stream = null;
           ctx?.close().catch(() => {});
@@ -760,8 +802,12 @@
           peak = level = null;
         }
         if (k === "light") {
+          if (videoCallback != null) $("video").cancelVideoFrameCallback?.(videoCallback);
+          videoCallback = null;
+          cameraFrame = lastVideoTime = -1;
           cam?.getTracks().forEach((t) => t.stop());
           cam = null;
+          $("video").hidden = true;
           $("video").srcObject = null;
         }
         if (k === "motion") {
@@ -798,7 +844,7 @@
       }
       function stopAll() {
         for (const k of [...native, "hub"]) end(k);
-        demo = false;
+        view = 0;
         recording = false;
         selected = "audio";
         reset();
@@ -809,9 +855,6 @@
         reset();
         page("scope");
       }
-      function leaveDemo() {
-        if (demo) stopAll();
-      }
       async function toggle(k) {
         if (live[k] || pending[k]) {
           end(k);
@@ -821,28 +864,30 @@
           ui();
           return;
         }
-        leaveDemo();
+
         const token = (pending[k] = {});
         ui();
         try {
           if (!isSecureContext) throw Error("Open over HTTPS to enable sensors.");
-          if (k === "motion") {
-            if (!window.DeviceMotionEvent) throw Error("Motion events unavailable.");
-            if (
-              DeviceMotionEvent.requestPermission &&
-              (await DeviceMotionEvent.requestPermission()) !== "granted"
-            )
-              throw Error("Motion permission denied.");
+          if (k === "motion" || k === "heading") {
+            const orient = k === "heading",
+              api = orient ? window.DeviceOrientationEvent : window.DeviceMotionEvent;
+            if (!api) throw Error("Sensor unavailable in this browser.");
+            if (api.requestPermission && (await api.requestPermission()) !== "granted")
+              throw Error("Motion and orientation permission denied.");
             if (token !== pending[k]) return;
-            lastMotion = 0;
-            addEventListener("devicemotion", motion);
+            addEventListener(orient ? "deviceorientation" : "devicemotion", orient ? compass : motion);
             setTimeout(() => {
-              if (live.motion === token && !fresh("motion") && !fresh("rotation")) {
+              if (live[k] === token && !latest[k] && (orient || !latest.rotation)) {
                 end(k);
-                ui();
-                say("No motion samples. Check motion access.");
+                reset();
+                say(
+                  orient
+                    ? "No compass heading received. Check Safari motion access."
+                    : "No motion samples. Check motion access.",
+                );
               }
-            }, 4000);
+            }, 6000);
           } else {
             if (!navigator.mediaDevices?.getUserMedia)
               throw Error("Media access unavailable in this browser.");
@@ -865,8 +910,12 @@
               s.getTracks().forEach((t) => t.stop());
               return;
             }
+            if (s.getTracks()[0]?.readyState !== "live") {
+              s.getTracks().forEach((track) => track.stop());
+              throw Error("Sensor stopped. Enable it again.");
+            }
             s.getTracks()[0].onended = () => {
-              if (live[k] === token) {
+              if (live[k] === token || pending[k] === token) {
                 end(k);
                 reset();
                 say("Input ended");
@@ -877,12 +926,30 @@
               rate = ctx.sampleRate;
               analyser = ctx.createAnalyser();
               analyser.fftSize = +$("fft").value;
-              ctx.createMediaStreamSource(s).connect(analyser);
-              await ctx.resume();
+              sourceNode = ctx.createMediaStreamSource(s);
+              sourceNode.connect(analyser);
+              if (ctx.state !== "running") ctx.resume().catch(() => {});
+              s.getAudioTracks()[0].onmute = () => {
+                if (live.audio === token && !frozen) clearAudio();
+              };
             } else {
               cam = s;
+              s.getVideoTracks()[0].onmute = () => {
+                if (live.light === token && !frozen) delete latest.light;
+              };
+              $("video").hidden = false;
               $("video").srcObject = s;
               await $("video").play();
+              if (token !== pending[k]) return;
+              const video = $("video");
+              if (video.requestVideoFrameCallback) {
+                const next = (_, meta) => {
+                  if (live.light !== token) return;
+                  cameraFrame = meta.presentedFrames;
+                  videoCallback = video.requestVideoFrameCallback(next);
+                };
+                videoCallback = video.requestVideoFrameCallback(next);
+              }
             }
           }
           if (token !== pending[k]) return;
@@ -908,7 +975,7 @@
         try {
           const u = new URL($("address").value);
           if (u.protocol !== "wss:") throw Error();
-          leaveDemo();
+
           ws = new WebSocket(u);
           ui();
           const socket = ws;
@@ -924,7 +991,16 @@
           ws.onmessage = (e) => {
             if (typeof e.data !== "string" || e.data.length > 1024) return;
             try {
-              const { channel: k, value: v } = JSON.parse(e.data);
+              const packet = JSON.parse(e.data);
+              if (
+                frozen ||
+                packet.source !== "sensor" ||
+                Object.keys(packet).some((key) => !["source", "channel", "value"].includes(key))
+              )
+                return;
+              const { channel: k, value: v } = packet;
+              if (k === "ble" && (!Number.isInteger(v) || v < 0)) return;
+              if (["uv", "pressure", "elf"].includes(k) && v < 0) return;
               if (
                 typeof k !== "string" ||
                 !Object.hasOwn(ext, k) ||
@@ -955,25 +1031,8 @@
         stopAll();
         say("All inputs stopped");
       };
-      $("demo").onclick = () => {
-        stopAll();
-        demo = true;
-        rate = 48000;
-        choose("audio");
-      };
-      $("tone").onchange = () => {
-        if (demo) {
-          delete ref.audio;
-          reset();
-        }
-      };
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-          recording = false;
-          cal = null;
-          if (!demo) stopAll();
-          else ui();
-        }
+        if (document.hidden) stopAll();
       });
       window.addEventListener("pagehide", stopAll);
       // Radix-2 FFT with a Hann window and exponential power averaging.
@@ -1013,7 +1072,13 @@
         const band = $("band").value;
         logAxis = band === "full";
         lo = band === "high" ? 2000 : logAxis ? 20 : 0;
+        if (!rate) {
+          $("resolution").textContent = "Start the microphone to read its sample rate.";
+          return;
+        }
         hi = Math.min(rate / 2, Number(band) || 20000);
+        audioReadyAt = ctx.currentTime + N / rate;
+        delete latest.audio;
         $("resolution").textContent =
           (rate / N).toFixed(2) +
           " Hz per bin · " +
@@ -1043,28 +1108,30 @@
         }
         wc.putImageData(row, 0, 0);
       }
-      function analyze(t) {
-        if (demo) {
-          const root = +$("tone").value,
-            sweep = 700 + 500 * Math.sin(t / 2400);
-          for (let i = 0; i < N; i++) {
-            const u = 2 * Math.PI * (i / rate + t / 1000),
-              a = root * u;
-            wave[i] =
-              (0.16 + 0.035 * Math.sin(t / 600)) * Math.sin(a) +
-              0.068 * Math.sin(2 * a) +
-              0.028 * Math.sin(3 * a) +
-              0.035 * Math.sin(u * sweep) +
-              0.016 * (Math.random() - 0.5);
-          }
-        } else analyser.getFloatTimeDomainData(wave);
+      function analyze() {
+        const track = stream.getAudioTracks()[0];
+        if (ctx.state !== "running" || track.readyState !== "live" || !track.enabled || track.muted) {
+          audioReadyAt = ctx.currentTime + N / rate;
+          clearAudio();
+          return;
+        }
+        if (ctx.currentTime < audioReadyAt || ctx.currentTime <= lastAudioTime) {
+          if (!fresh("audio")) clearAudio();
+          return;
+        }
+        lastAudioTime = ctx.currentTime;
+        analyser.getFloatTimeDomainData(wave);
         let sum = 0;
         for (let i = 0; i < N; i++) {
           sum += wave[i] ** 2;
           re[rev[i]] = wave[i] * win[i];
           im[i] = 0;
         }
-        level = 10 * Math.log10(Math.max(1e-14, sum / N));
+        if (!Number.isFinite(sum) || sum === 0) {
+          clearAudio();
+          return;
+        }
+        level = 10 * Math.log10(sum / N);
         for (let m = 1; m < N; m *= 2) {
           const step = N / (2 * m);
           for (let i = 0; i < N; i += 2 * m)
@@ -1141,7 +1208,7 @@
         $("value").textContent = v == null ? "—" : v.toFixed(audio ? 1 : 2);
         $("level").textContent = audio
           ? (level?.toFixed(1) ?? "—")
-          : data.length
+          : valid && data.length
             ? String(data.length)
             : "—";
         g.clearRect(0, 0, W, H);
@@ -1158,6 +1225,35 @@
           g.fillStyle = color;
           g.textAlign = align;
           g.fillText(s, x, y);
+        }
+        if (!valid) {
+          const enabled = live[selected] || ext[selected] || (selected === "rotation" && live.motion);
+          const message = pending[selected]
+            ? "Waiting for permission"
+            : enabled
+              ? "Waiting for readings"
+              : audio
+                ? "Start mic to see the spectrum"
+                : "Enable this input";
+          g.save();
+          g.translate(W / 2, H / 2 - 40);
+          g.fillStyle = "#223738";
+          g.beginPath();
+          g.arc(0, 0, 24, 0, Math.PI * 2);
+          g.fill();
+          g.translate(-12, -12);
+          g.lineWidth = 1.8;
+          g.lineCap = "round";
+          g.strokeStyle = "#a6f9cf";
+          g.stroke(new Path2D(paths[spec[selected][2] || "radio"]));
+          g.restore();
+          g.fillStyle = "#a6f9cf";
+          g.textAlign = "center";
+          g.font = "600 16px -apple-system, sans-serif";
+          g.fillText(message, W / 2, H / 2 + 16, W - 32);
+          g.font = "12px -apple-system, sans-serif";
+          label(enabled ? "No current samples" : "Sensors start only when you tap", W / 2, H / 2 + 40);
+          return;
         }
         let low = -1,
           top = 1;
@@ -1216,10 +1312,7 @@
           label("Increase FFT size for this range", L + w / 2, T + h / 2);
           return;
         }
-        if (!valid) {
-          label("Waiting for input", L + w / 2, T + h / 2);
-          return;
-        }
+
         const yof = (a) =>
           B - h * Math.min(1, Math.max(0, specMode ? (a + 100) / 100 : (a - low) / (top - low)));
         function trace(arr, color, fill) {
@@ -1299,13 +1392,7 @@
           }
         }
         label(tip, L, 15, "left", "#bdd4d3");
-        label(
-          demo ? "SIMULATED" : frozen ? "FROZEN" : ext[selected] ? "RECEIVER" : "DEVICE",
-          R,
-          15,
-          "right",
-          "#ffad7e",
-        );
+        label(frozen ? "FROZEN" : ext[selected] ? "RECEIVER" : "DEVICE", R, 15, "right", "#ffad7e");
       }
       function inspect(e) {
         cursor = Math.max(
@@ -1338,8 +1425,13 @@
       $("pause").onclick = () => {
         frozen = !frozen;
         cursor = null;
-        if (frozen) cal = null;
+        if (frozen) {
+          cal = null;
+          recording = false;
+        }
         if (!frozen) {
+          clearAudio();
+          if (ctx) audioReadyAt = ctx.currentTime + N / rate;
           wc.clearRect(0, 0, 720, 180);
           firstFrame = true;
         }
@@ -1351,6 +1443,8 @@
         ui();
       };
       $("band").onchange = $("fft").onchange = reset;
+      $("resumeAudio").onclick = () =>
+        ctx?.resume().catch(() => say("Stop and restart the microphone to reconnect."));
       $("start").onclick = () => toggle("audio");
       $("snap").onclick = () => {
         const c = document.createElement("canvas");
@@ -1377,18 +1471,7 @@
         c.toBlob((b) => download(b, "png"));
       };
       function ui() {
-        const audio = selected === "audio",
-          active = Object.keys(live).length;
-        $("state").textContent = demo
-          ? "Demo"
-          : active
-            ? frozen
-              ? "Paused"
-              : "Live"
-            : Object.keys(pending).length
-              ? "Starting"
-              : "Idle";
-        $("state").classList.toggle("on", !!active);
+        const audio = selected === "audio";
         $("title").textContent = audio
           ? "Acoustic " + ["spectrum", "waterfall", "waveform"][view]
           : spec[selected][0];
@@ -1406,14 +1489,16 @@
         $("info").textContent =
           (frozen
             ? "Analysis paused. Sensors remain enabled. "
-            : demo
-              ? "Simulated audio · No microphone access. "
+            : audio && !live.audio
+              ? "Start mic or choose a channel below. "
               : "") +
-          (audio
-            ? $("band").value === "20"
-              ? "* Sub-20 Hz bins cannot confirm infrasound. Use an external pressure sensor."
-              : "Drag to inspect. Double-tap to clear. Levels are digital, not sound pressure."
-            : spec[selected][3] || "Receiver value · Unverified calibration.");
+          (audio && !live.audio
+            ? "Keep the page open while measuring."
+            : audio
+              ? $("band").value === "20"
+                ? "* Sub-20 Hz bins cannot confirm infrasound. Use an external pressure sensor."
+                : "Drag to inspect. Double-tap to clear. Levels are digital, not sound pressure."
+              : spec[selected][3] || "Receiver value · Unverified calibration.");
         $("linkState").textContent = live.hub ? "Connected" : ws ? "Connecting" : "Offline";
         $("link").textContent = ws ? "Disconnect" : "Connect receiver";
         $("record").textContent = recording ? "Stop recording" : "Record 1 Hz";
@@ -1435,13 +1520,7 @@
             "<div>" +
             name +
             "<small>" +
-            (demo && k === "audio"
-              ? "Simulated"
-              : ext[k]
-                ? "Receiver"
-                : k === "light"
-                  ? "Camera estimate"
-                  : "Device") +
+            (ext[k] ? "Receiver" : k === "light" ? "Camera estimate" : "Device") +
             '</small></div><b id="out-' +
             k +
             '">—</b>';
@@ -1467,6 +1546,23 @@
         draw();
       }
       function refresh() {
+        const ready = Object.keys(latest).some(fresh),
+          active = Object.keys(live).length;
+        if (!ready && !frozen) $("clock").textContent = "—";
+        $("state").textContent = frozen
+          ? "Frozen"
+          : ready
+            ? "Live"
+            : Object.keys(pending).length
+              ? "Starting"
+              : active
+                ? "Waiting"
+                : "Idle";
+        $("state").classList.toggle("on", ready && !frozen);
+        $("hold").disabled = !fresh("audio") && !frozen;
+        $("pause").disabled = $("snap").disabled = !frozen && !fresh(selected);
+        $("record").disabled = !recording && (!ready || frozen);
+        $("resumeAudio").hidden = !live.audio || ctx?.state === "running";
         for (const k in spec) {
           const el = $("out-" + k);
           if (el)
@@ -1479,10 +1575,11 @@
                   : "Enable +";
         }
         $("mark").disabled = $("add").disabled = !fresh(selected) || frozen;
-        $("base").disabled = frozen || !fresh(selected) || !!cal;
+        $("base").disabled = selected === "heading" || frozen || !fresh(selected) || !!cal;
         $("base").textContent = cal
           ? "Sampling · " + Math.ceil((10000 - now() + cal.start) / 1000) + " s"
           : "Capture baseline";
+        $("base").hidden = selected === "heading";
         const r = ref[selected];
         $("ref").textContent = r
           ? "Median " + r.m.toFixed(2) + " · robust spread " + r.s.toFixed(3) + " " + spec[selected][1]
@@ -1491,7 +1588,7 @@
           ? "Normalized audio entropy " + entropy.toFixed(3) + " · " + rate + " Hz sampling"
           : "Enable audio for spectral statistics.";
         let correlations = [];
-        const seq = series[selected] || [];
+        const seq = fresh(selected) && selected !== "heading" ? series[selected] || [] : [];
         let diff = 0,
           nDiff = 0;
         for (let i = 1; i < seq.length; i++) {
@@ -1538,7 +1635,7 @@
         }
         $("detail").textContent = detail;
         for (const k of Object.keys(series)) {
-          if (k === selected) continue;
+          if (k === selected || k === "heading" || selected === "heading") continue;
           const xs = series[selected] || [],
             ys = new Map(series[k].map((p) => [p.t, p.v]));
           let a = 0,
@@ -1618,7 +1715,7 @@
         if (cal && t - cal.start >= 10000) {
           const a = cal.values;
           cal = null;
-          if (a.length >= 20) {
+          if (a.length >= 20 && fresh(selected)) {
             const m = median(a),
               s = 1.4826 * median(a.map((v) => Math.abs(v - m)));
             ref[selected] = { m, s };
@@ -1675,7 +1772,15 @@
           let prior = entries.slice();
           const req = dbStore.transaction("log").objectStore("log").getAll();
           req.onsuccess = () => {
-            entries = req.result.concat(entries).slice(-5000);
+            entries = req.result
+              .filter(
+                (e) =>
+                  ["device", "camera estimate", "receiver"].includes(e.source) &&
+                  Object.hasOwn(spec, e.channel) &&
+                  Number.isFinite(e.value),
+              )
+              .concat(entries)
+              .slice(-5000);
             list();
           };
           prior.forEach(write);
@@ -1698,11 +1803,13 @@
       }
       function save(event, note = "", k = selected) {
         if (!fresh(k) || frozen) return;
+        if (event === "sample" && latest[k].logged) return;
+        if (event === "sample") latest[k].logged = true;
         const audio = k === "audio";
         const item = {
-          time: new Date().toISOString(),
+          time: latest[k].time,
           event,
-          source: demo ? "demo" : ext[k] ? "receiver" : k === "light" ? "camera estimate" : "device",
+          source: ext[k] ? "receiver" : k === "light" ? "camera estimate" : "device",
           channel: k,
           value: latest[k].v,
           unit: spec[k][1],
@@ -1760,9 +1867,10 @@
         }
       };
       $("mark").onclick = $("add").onclick = () => {
+        if (!fresh(selected) || frozen) return;
         save("mark", $("note").value);
         $("note").value = "";
-        say("Mark saved · " + (demo ? "demo" : spec[selected][0]));
+        say("Mark saved · " + spec[selected][0]);
       };
       $("record").onclick = () => {
         if (!recording && (frozen || !Object.keys(latest).some(fresh)))
@@ -1798,18 +1906,26 @@
         logTime = 0;
       function loop(t) {
         requestAnimationFrame(loop);
-        if (document.hidden || t - tick < (N > 16384 ? 95 : 48)) return;
+        if (document.hidden || !Object.keys(live).length || t - tick < (N > 16384 ? 95 : 48)) return;
         tick = t;
         if (!frozen) {
-          if (demo || (live.audio && ctx.state === "running" && !stream.getAudioTracks()[0].muted))
-            analyze(t);
-          else if (!fresh("audio")) {
-            firstFrame = true;
-            peak = level = null;
-          }
+          if (live.audio) analyze();
+          if (live.light && ($("video").paused || cam.getVideoTracks()[0].muted)) delete latest.light;
           if (t - slow >= 190) {
             slow = t;
-            if (live.light && $("video").readyState >= 2 && !cam.getVideoTracks()[0].muted) {
+            const video = $("video");
+            const frameTime = video.requestVideoFrameCallback ? cameraFrame : video.currentTime;
+            if (
+              live.light &&
+              video.readyState >= 2 &&
+              !video.paused &&
+              video.videoWidth &&
+              video.videoHeight &&
+              !cam.getVideoTracks()[0].muted &&
+              frameTime >= 0 &&
+              frameTime !== lastVideoTime
+            ) {
+              lastVideoTime = frameTime;
               pix.drawImage($("video"), 0, 0, 48, 36);
               const pixels = pix.getImageData(0, 0, 48, 36).data;
               let sum = 0;
@@ -1825,10 +1941,9 @@
             }
           }
           const sec = Math.max(0, Math.floor((t - started) / 1000));
-          $("clock").textContent =
-            demo || Object.keys(live).length
-              ? [Math.floor(sec / 60), sec % 60].map((x) => String(x).padStart(2, "0")).join(":")
-              : "—";
+          $("clock").textContent = Object.keys(latest).some(fresh)
+            ? [Math.floor(sec / 60), sec % 60].map((x) => String(x).padStart(2, "0")).join(":")
+            : "—";
           draw();
         }
       }
