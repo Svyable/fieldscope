@@ -1,0 +1,1841 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f4ee" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Fieldscope · Signal analyzer</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --paper: #f5f4ee;
+        --ink: #172526;
+        --muted: #586563;
+        --line: #d7d9d2;
+        --fire: #ff602b;
+        --mint: #adffd3;
+        --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.4 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main,
+      nav > div {
+        width: min(100%, 880px);
+        margin: auto;
+      }
+      main {
+        padding: calc(14px + env(safe-area-inset-top)) clamp(14px, 4vw, 32px)
+          calc(104px + env(safe-area-inset-bottom));
+      }
+      header,
+      .row,
+      .tools,
+      nav > div,
+      .brand,
+      .status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 9px;
+      }
+      header {
+        margin-bottom: 19px;
+      }
+      .brand {
+        font-size: 24px;
+        font-weight: 760;
+        letter-spacing: -1.2px;
+      }
+      .logo {
+        background: var(--fire);
+        color: #132221;
+        padding: 5px;
+        border-radius: 10px;
+        width: 36px;
+        height: 36px;
+      }
+      svg {
+        width: 21px;
+        height: 21px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        vertical-align: middle;
+        flex: none;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        accent-color: var(--fire);
+        touch-action: manipulation;
+      }
+      button,
+      select {
+        border: 1px solid var(--line);
+        background: transparent;
+        border-radius: 12px;
+        min-height: 44px;
+        padding: 9px 13px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 7px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:active:enabled {
+        transform: scale(0.97);
+      }
+      :focus-visible {
+        outline: 3px solid #2987bd;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 31px;
+        letter-spacing: -1.3px;
+      }
+      h2 {
+        font-size: 18px;
+        letter-spacing: -0.5px;
+      }
+      p,
+      small {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      p {
+        margin: 6px 0 14px;
+      }
+      .tag,
+      .status,
+      time,
+      .micro {
+        font: 600 11px/1.4 var(--mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .tag,
+      .micro {
+        color: var(--muted);
+      }
+      .status {
+        border: 1px solid #e9c8ae;
+        color: #983410;
+        background: #ffeadb;
+        padding: 6px 10px;
+        border-radius: 24px;
+        gap: 6px;
+      }
+      .status:before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--fire);
+      }
+      .status.on {
+        background: #d8f5dc;
+        color: #115c3e;
+        border-color: #b4d7bf;
+      }
+      .on:before {
+        background: #218b5a;
+      }
+      .tabs {
+        display: flex;
+        gap: 3px;
+        background: #e6e7e0;
+        padding: 4px;
+        border-radius: 14px;
+        margin: 12px 0;
+      }
+      .tabs button {
+        flex: 1;
+        border: 0;
+        padding: 6px 2px;
+        min-height: 38px;
+        font-size: 13px;
+        color: #53605e;
+        border-radius: 10px;
+      }
+      .tabs .chosen {
+        background: white;
+        box-shadow: 0 1px 4px #17252619;
+        color: var(--ink);
+      }
+      .panel {
+        background: #101e21;
+        border-radius: 21px;
+        color: white;
+        overflow: hidden;
+        box-shadow: 0 6px 14px #14262116;
+      }
+      .panel .row {
+        padding: 15px 16px 0;
+      }
+      .panel .tag {
+        color: #adc1c0;
+      }
+      .read {
+        font-size: clamp(30px, 8vw, 44px);
+        font-weight: 550;
+        letter-spacing: -1.6px;
+        line-height: 1.2;
+        color: var(--mint);
+      }
+      .unit {
+        font: 13px var(--mono);
+        color: #baddcf;
+        letter-spacing: 0;
+      }
+      .right {
+        text-align: right;
+      }
+      .right b {
+        display: block;
+        font: 20px var(--mono);
+        margin-top: 5px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: clamp(228px, 34svh, 390px);
+        touch-action: pan-y;
+      }
+      .panel .tools {
+        padding: 5px 12px 10px;
+        border-top: 1px solid #2e3e40;
+      }
+      .panel button,
+      .panel select {
+        color: #d8e8e6;
+        border: 0;
+        font: 12px var(--mono);
+        padding: 5px;
+        min-height: 40px;
+        color-scheme: dark;
+      }
+      .panel option {
+        background: #162b2c;
+      }
+      .panel button.active {
+        color: #ffae75;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin: 13px 0 19px;
+      }
+      .actions button {
+        min-height: 49px;
+      }
+      .primary {
+        background: var(--fire);
+        border-color: transparent;
+        color: #171e1d;
+        flex: 1;
+        font-weight: 700;
+      }
+      .dark {
+        background: var(--ink);
+        color: white;
+        border-color: var(--ink);
+      }
+      .wide {
+        width: 100%;
+      }
+      .strip,
+      .entry,
+      details,
+      .card {
+        border-top: 1px solid var(--line);
+        padding: 15px 0;
+      }
+      .strip {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        border: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 13px 0;
+      }
+      .strip div {
+        flex: 1;
+      }
+      .strip small {
+        display: block;
+        font-weight: 400;
+      }
+      .strip b {
+        font: 13px var(--mono);
+      }
+      summary {
+        font-weight: 620;
+        cursor: pointer;
+        padding: 5px 0;
+      }
+      summary + p,
+      details > .row {
+        margin-top: 12px;
+      }
+      nav {
+        position: fixed;
+        z-index: 3;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        border-top: 1px solid var(--line);
+        background: #fcfcf8f5;
+        padding: 5px 0 calc(5px + env(safe-area-inset-bottom));
+        backdrop-filter: blur(16px);
+      }
+      nav button {
+        flex: 1;
+        flex-direction: column;
+        font-size: 11px;
+        border: 0;
+        color: var(--muted);
+        gap: 4px;
+        padding: 7px;
+      }
+      nav button.chosen {
+        color: #b63807;
+      }
+      nav svg {
+        width: 23px;
+        height: 23px;
+      }
+      input[type="url"],
+      input[type="text"] {
+        width: 100%;
+        padding: 12px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        font-size: 16px;
+        margin: 7px 0;
+      }
+      pre {
+        background: #dfe5de;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        border-radius: 12px;
+        padding: 12px;
+        font-size: 12px;
+      }
+      .entry {
+        overflow-wrap: anywhere;
+      }
+      .entry strong {
+        display: block;
+        margin: 4px 0;
+      }
+      .entry small {
+        font-family: var(--mono);
+      }
+      #toast {
+        position: fixed;
+        bottom: calc(84px + env(safe-area-inset-bottom));
+        z-index: 5;
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 92%;
+        background: #152729;
+        color: #fff;
+        padding: 13px 18px;
+        border-radius: 13px;
+        box-shadow: 0 3px 15px #0002;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .spaced {
+        margin: 19px 0 12px;
+      }
+      #info {
+        font-size: 12px;
+        margin-bottom: 12px;
+      }
+      @media (min-width: 700px) {
+        #scope {
+          display: grid;
+          grid-template-columns: minmax(0, 1.85fr) minmax(240px, 1fr);
+          gap: 24px;
+        }
+        aside {
+          padding-top: 53px;
+        }
+        canvas {
+          height: 370px;
+        }
+      }
+      @media (max-width: 360px) {
+        button {
+          padding: 8px;
+          font-size: 13px;
+        }
+        .panel .tools {
+          gap: 2px;
+        }
+        .panel button,
+        .panel select {
+          font-size: 11px;
+        }
+        .brand {
+          font-size: 21px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 26 26" style="stroke-width: 2.6">
+            <path d="M3 11v4m5-9v14m5-17v20m5-16v12m5-8v4" /></svg
+          >Fieldscope
+        </div>
+        <span class="status" id="state">Demo</span>
+      </header>
+      <section id="scope">
+        <div>
+          <div class="row">
+            <h2 id="title">Acoustic spectrum</h2>
+            <time id="clock">00:00</time>
+          </div>
+          <div class="tabs" id="views">
+            <button class="chosen">Spectrum</button><button>Waterfall</button><button>Waveform</button>
+          </div>
+          <div class="panel">
+            <div class="row">
+              <div>
+                <div class="tag" id="measure">Peak frequency</div>
+                <div class="read"><span id="value">—</span> <span class="unit" id="unit">Hz</span></div>
+              </div>
+              <div class="right">
+                <div class="tag" id="second">RMS · dBFS</div>
+                <b id="level">—</b>
+              </div>
+            </div>
+            <canvas
+              id="plot"
+              aria-label="Signal graph. Drag across the plot to inspect a sample."
+            ></canvas>
+            <div class="tools">
+              <select id="band" aria-label="Display frequency band">
+                <option value="full">Full range</option>
+                <option value="300">0–300 Hz</option>
+                <option value="2000">0–2 kHz</option>
+                <option value="20">0–20 Hz*</option>
+                <option value="high">2–20 kHz</option></select
+              ><button id="hold">Peak hold</button><button id="pause" data-icon="pause">Freeze</button>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="primary" id="start" data-icon="mic">Start mic</button
+            ><button id="mark" data-icon="flag">Mark</button
+            ><button id="snap" data-icon="camera" aria-label="Save chart as PNG"></button>
+          </div>
+          <p id="info"></p>
+        </div>
+        <aside>
+          <div class="row spaced">
+            <h2>Channels</h2>
+            <button data-page="sources" data-icon="tune">Manage</button>
+          </div>
+          <div id="channels"></div>
+          <details>
+            <summary>Analysis controls</summary>
+            <div class="row">
+              <label for="fft">FFT samples</label
+              ><select id="fft">
+                <option>2048</option>
+                <option selected>8192</option>
+                <option>16384</option>
+                <option>32768</option>
+              </select>
+            </div>
+            <p id="resolution"></p>
+            <div class="row">
+              <label for="smooth">Power averaging</label
+              ><select id="smooth">
+                <option value="1">Off</option>
+                <option value="0.35" selected>Fast</option>
+                <option value="0.08">Slow</option>
+              </select>
+            </div>
+            <div class="row">
+              <label for="threshold">Change threshold</label
+              ><select id="threshold">
+                <option>3</option>
+                <option selected>5</option>
+                <option>8</option>
+              </select>
+            </div>
+            <p>
+              Capture 10 seconds of typical levels. Log deviations in robust standard deviations from
+              that reference. Keep this page visible.
+            </p>
+            <button id="base" class="wide">Capture baseline</button>
+            <p id="ref"></p>
+          </details>
+          <details>
+            <summary>Signal statistics</summary>
+            <p id="stats"></p>
+            <p id="detail"></p>
+            <p id="cor"></p>
+            <p>
+              Band RMS uses a rectangular frequency mask on the Hann spectrum. Harmonics are relative to
+              the strongest peak. The lag check compares the waveform to itself one peak period later.
+              Allan deviation uses adjacent channel levels at roughly 0.2 s spacing.
+            </p>
+            <p>
+              Entropy describes spectral spread. Correlation compares simultaneous channel levels over
+              the last 30 seconds. Shared trends do not establish a cause.
+            </p>
+          </details>
+        </aside>
+      </section>
+      <section id="sources" hidden>
+        <h1>Inputs</h1>
+        <p>
+          Enable each sensor separately. Processing stays on this device. No audio, video or location is
+          saved. Leaving the page stops capture.
+        </p>
+        <div id="inputs"></div>
+        <div class="card">
+          <div class="row">
+            <h2>External receiver</h2>
+            <span class="tag" id="linkState">Offline</span>
+          </div>
+          <p>
+            Use your own compatible gateway for Bluetooth activity, RF power, ELF magnetic or electric
+            fields, infrared, UV and infrasound pressure.
+          </p>
+          <label for="address" class="tag">Secure WebSocket</label>
+          <input
+            id="address"
+            type="url"
+            placeholder="wss://sensor.local/stream"
+            autocapitalize="off"
+            autocomplete="off"
+          />
+          <button id="link" class="dark wide">Connect receiver</button>
+          <details>
+            <summary>Gateway format</summary>
+            <p>
+              Send one UTF-8 JSON object per reading, up to 20 per second per channel. Use a trusted
+              receiver with a valid certificate. Fieldscope sends no sensor data back. Times reflect
+              arrival on the phone.
+            </p>
+            <pre>{"channel":"magnetic","value":42.1}</pre>
+            <pre id="schema"></pre>
+            <p>
+              Use calibrated hardware for the desired bandwidth. Values appear as trends. The app cannot
+              verify receiver calibration, scan Bluetooth directly or identify directed energy, its
+              source or intent.
+            </p>
+          </details>
+        </div>
+        <div class="card">
+          <h2>Signal generator</h2>
+          <p>
+            Silent simulation with harmonics, a sweep and a noise floor. Starting demo stops live inputs.
+          </p>
+          <div class="row">
+            <label for="tone">Fundamental</label
+            ><select id="tone">
+              <option>50</option>
+              <option>60</option>
+              <option selected>440</option>
+              <option>1000</option></select
+            ><span>Hz</span><button id="demo">Run demo</button>
+          </div>
+        </div>
+        <button id="stop" class="wide">Stop all inputs</button>
+      </section>
+      <section id="log" hidden>
+        <div class="row">
+          <h1>Field log</h1>
+          <span class="tag" id="count"></span>
+        </div>
+        <p id="storage">
+          Marks, changes and saved sessions stay in this browser. Up to 5,000 entries, oldest removed
+          first. Export before clearing site data.
+        </p>
+        <div class="row">
+          <input
+            type="text"
+            id="note"
+            maxlength="140"
+            placeholder="Add a note to a mark"
+            aria-label="Note"
+          /><button class="dark" id="add">Mark</button>
+        </div>
+        <div class="actions">
+          <button id="record" class="primary">Record 1 Hz</button><button id="csv">CSV</button
+          ><button id="json">JSON</button>
+        </div>
+        <div class="row spaced">
+          <h2>Recent entries</h2>
+          <button id="clear">Clear log</button>
+        </div>
+        <div id="entries"></div>
+        <button hidden id="more" class="wide">Show more</button>
+      </section>
+    </main>
+    <nav>
+      <div>
+        <button class="chosen" data-page="scope" data-icon="scope">Monitor</button
+        ><button data-page="sources" data-icon="tune">Inputs</button
+        ><button data-page="log" data-icon="book">Field log</button>
+      </div>
+    </nav>
+    <div id="toast" role="status" hidden></div>
+    <video hidden muted playsinline id="video"></video>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        now = () => performance.now();
+      const paths = {
+        scope: "M2 12h4l3-9 5 18 3-9h5",
+        tune: "M4 6h6m4 0h6M4 18h10m4 0h2M4 12h2m4 0h10M10 4v4h4V4zM6 10v4h4v-4zM14 16v4h4v-4z",
+        book: "M6 3h14v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M4 19q0-2 2-2h14M8 8h8M8 12h5",
+        mic: "M9 6a3 3 0 1 1 6 0v6a3 3 0 1 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6",
+        flag: "M5 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0",
+        camera: "M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+        pause: "M8 5v14M16 5v14",
+        play: "M6 4v16l13-8z",
+        stop: "M5 5h14v14H5z",
+        sun: "M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
+        radio:
+          "M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M7 7q-5 5 0 10m10-10q5 5 0 10M4 4q-8 8 0 16M20 4q8 8 0 16",
+      };
+      const icon = (k) =>
+        '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + paths[k] + '"/></svg>';
+      document
+        .querySelectorAll("[data-icon]")
+        .forEach((b) => (b.innerHTML = icon(b.dataset.icon) + b.textContent));
+      let toastTimer;
+      function say(s) {
+        $("toast").textContent = s;
+        $("toast").hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => ($("toast").hidden = true), 3700);
+      }
+      function page(id) {
+        for (const s of document.querySelectorAll("section")) s.hidden = s.id !== id;
+        document
+          .querySelectorAll("nav button")
+          .forEach((b) => b.classList.toggle("chosen", b.dataset.page === id));
+        scrollTo(0, 0);
+        if (id === "log") list();
+        draw();
+      }
+      document.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => page(b.dataset.page)));
+      const ext = {
+        magnetic: ["Magnetic field", "µT"],
+        electric: ["Electric field", "V/m"],
+        elf: ["ELF magnetic RMS", "µT"],
+        rf: ["RF power", "dBm"],
+        ble: ["BLE devices", "count"],
+        ir: ["IR temperature", "°C"],
+        uv: ["UV index", "UVI"],
+        pressure: ["Infrasound RMS", "Pa"],
+      };
+      const spec = {
+        audio: [
+          "Microphone",
+          "dBFS",
+          "mic",
+          "Relative digital RMS. Phone filters can suppress low frequencies. Not calibrated sound pressure.",
+        ],
+        motion: [
+          "Motion",
+          "m/s²",
+          "scope",
+          "Acceleration magnitude. Gravity may be included. Mechanical motion is distinct from electromagnetic fields.",
+        ],
+        rotation: ["Rotation", "°/s", "scope", "Angular speed from the motion stream."],
+        light: [
+          "Visible light",
+          "%",
+          "sun",
+          "Average camera brightness. Auto-exposure changes this reading. No infrared, UV or lux measurement.",
+        ],
+        ...ext,
+      };
+      $("schema").textContent = Object.entries(ext)
+        .map(([k, [n, u]]) => k + " · " + n + " (" + u + ")")
+        .join("\n");
+      const native = ["audio", "motion", "light"],
+        live = {},
+        pending = {},
+        series = {},
+        latest = {},
+        ref = {},
+        recently = {};
+      let demo = true,
+        selected = "audio",
+        view = 0,
+        frozen = false,
+        peakHold = false,
+        cursor = null,
+        started = now(),
+        recording = false;
+      let ctx,
+        analyser,
+        stream,
+        cam,
+        ws,
+        rate = 48000,
+        peak = null,
+        level = null,
+        entropy = 0,
+        cal = null,
+        lastMotion = 0;
+      const frame = document.createElement("canvas");
+      frame.width = 48;
+      frame.height = 36;
+      const pix = frame.getContext("2d", { willReadFrequently: true });
+      const fresh = (k) => latest[k] && now() - latest[k].t < 2200;
+      function sample(k, v) {
+        if (!Number.isFinite(v)) return;
+        latest[k] = { t: now(), v };
+      }
+      function motion(e) {
+        lastMotion = now();
+        let a = e.acceleration;
+        if (a?.x == null) a = e.accelerationIncludingGravity;
+        if (a?.x != null) sample("motion", Math.hypot(a.x, a.y, a.z));
+        let r = e.rotationRate;
+        if (r?.alpha != null) sample("rotation", Math.hypot(r.alpha, r.beta, r.gamma));
+      }
+      function end(k) {
+        delete pending[k];
+        delete live[k];
+        delete latest[k];
+        delete ref[k];
+        delete recently[k];
+        delete series[k];
+        if (k === "audio") {
+          firstFrame = true;
+          stream?.getTracks().forEach((t) => t.stop());
+          stream = null;
+          ctx?.close().catch(() => {});
+          ctx = analyser = null;
+          peak = level = null;
+        }
+        if (k === "light") {
+          cam?.getTracks().forEach((t) => t.stop());
+          cam = null;
+          $("video").srcObject = null;
+        }
+        if (k === "motion") {
+          removeEventListener("devicemotion", motion);
+          delete latest.rotation;
+          delete series.rotation;
+          delete ref.rotation;
+        }
+        if (k === "hub") {
+          if (ext[selected]) {
+            selected = "audio";
+            view = 0;
+          }
+          if (ws) {
+            ws.onclose = ws.onmessage = ws.onopen = null;
+            ws.close();
+            ws = null;
+          }
+          for (const id in ext) {
+            delete latest[id];
+            delete series[id];
+            delete ref[id];
+          }
+        }
+      }
+      function reset() {
+        frozen = false;
+        cursor = null;
+        cal = null;
+        started = now();
+        peak = level = null;
+        initFFT();
+        ui();
+      }
+      function stopAll() {
+        for (const k of [...native, "hub"]) end(k);
+        demo = false;
+        recording = false;
+        selected = "audio";
+        reset();
+      }
+      function choose(k) {
+        selected = k;
+        view = k === "audio" ? 0 : 2;
+        reset();
+        page("scope");
+      }
+      function leaveDemo() {
+        if (demo) stopAll();
+      }
+      async function toggle(k) {
+        if (live[k] || pending[k]) {
+          end(k);
+          if (k === selected || (k === "motion" && selected === "rotation"))
+            choose(Object.keys(latest)[0] || "audio");
+          if (!Object.keys(live).length) recording = false;
+          ui();
+          return;
+        }
+        leaveDemo();
+        const token = (pending[k] = {});
+        ui();
+        try {
+          if (!isSecureContext) throw Error("Open over HTTPS to enable sensors.");
+          if (k === "motion") {
+            if (!window.DeviceMotionEvent) throw Error("Motion events unavailable.");
+            if (
+              DeviceMotionEvent.requestPermission &&
+              (await DeviceMotionEvent.requestPermission()) !== "granted"
+            )
+              throw Error("Motion permission denied.");
+            if (token !== pending[k]) return;
+            lastMotion = 0;
+            addEventListener("devicemotion", motion);
+            setTimeout(() => {
+              if (live.motion === token && !fresh("motion") && !fresh("rotation")) {
+                end(k);
+                ui();
+                say("No motion samples. Check motion access.");
+              }
+            }, 4000);
+          } else {
+            if (!navigator.mediaDevices?.getUserMedia)
+              throw Error("Media access unavailable in this browser.");
+            if (k === "audio") {
+              ctx = new (window.AudioContext || window.webkitAudioContext)();
+              ctx.resume().catch(() => {});
+            }
+            const s = await navigator.mediaDevices.getUserMedia(
+              k === "audio"
+                ? { audio: { autoGainControl: false, noiseSuppression: false, echoCancellation: false } }
+                : {
+                    video: {
+                      facingMode: { ideal: "environment" },
+                      width: { ideal: 320 },
+                      height: { ideal: 240 },
+                    },
+                  },
+            );
+            if (token !== pending[k]) {
+              s.getTracks().forEach((t) => t.stop());
+              return;
+            }
+            s.getTracks()[0].onended = () => {
+              if (live[k] === token) {
+                end(k);
+                reset();
+                say("Input ended");
+              }
+            };
+            if (k === "audio") {
+              stream = s;
+              rate = ctx.sampleRate;
+              analyser = ctx.createAnalyser();
+              analyser.fftSize = +$("fft").value;
+              ctx.createMediaStreamSource(s).connect(analyser);
+              await ctx.resume();
+            } else {
+              cam = s;
+              $("video").srcObject = s;
+              await $("video").play();
+            }
+          }
+          if (token !== pending[k]) return;
+          delete pending[k];
+          live[k] = token;
+          choose(k);
+        } catch (e) {
+          if (token === pending[k]) {
+            end(k);
+            ui();
+            say(
+              e.name === "NotAllowedError" ? "Permission denied. Check website permissions." : e.message,
+            );
+          }
+        }
+      }
+      $("link").onclick = () => {
+        if (ws) {
+          end("hub");
+          reset();
+          return;
+        }
+        try {
+          const u = new URL($("address").value);
+          if (u.protocol !== "wss:") throw Error();
+          leaveDemo();
+          ws = new WebSocket(u);
+          ui();
+          const socket = ws;
+          ws.onopen = () => {
+            live.hub = true;
+            ui();
+          };
+          ws.onclose = () => {
+            end("hub");
+            reset();
+            say("Receiver disconnected. Check address and certificate.");
+          };
+          ws.onmessage = (e) => {
+            if (typeof e.data !== "string" || e.data.length > 1024) return;
+            try {
+              const { channel: k, value: v } = JSON.parse(e.data);
+              if (
+                typeof k !== "string" ||
+                !Object.hasOwn(ext, k) ||
+                !Number.isFinite(v) ||
+                Math.abs(v) > 1e12
+              )
+                return;
+              const first = !latest[k];
+              sample(k, v);
+              if (first) {
+                if (!live.audio && selected === "audio" && !frozen) choose(k);
+                ui();
+              }
+            } catch {}
+          };
+          setTimeout(() => {
+            if (ws === socket && !live.hub) {
+              end("hub");
+              ui();
+              say("Receiver timed out");
+            }
+          }, 12000);
+        } catch {
+          say("Enter a valid wss:// receiver address.");
+        }
+      };
+      $("stop").onclick = () => {
+        stopAll();
+        say("All inputs stopped");
+      };
+      $("demo").onclick = () => {
+        stopAll();
+        demo = true;
+        rate = 48000;
+        choose("audio");
+      };
+      $("tone").onchange = () => {
+        if (demo) {
+          delete ref.audio;
+          reset();
+        }
+      };
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          recording = false;
+          cal = null;
+          if (!demo) stopAll();
+          else ui();
+        }
+      });
+      window.addEventListener("pagehide", stopAll);
+      // Radix-2 FFT with a Hann window and exponential power averaging.
+      let N, wave, re, im, win, rev, cos, sin, power, db, high, firstFrame, lo, hi, logAxis;
+      const water = document.createElement("canvas");
+      water.width = 720;
+      water.height = 180;
+      const wc = water.getContext("2d"),
+        row = wc.createImageData(water.width, 1);
+      const palette = [
+        [12, 25, 31],
+        [19, 48, 66],
+        [27, 92, 125],
+        [32, 169, 164],
+        [148, 247, 192],
+        [255, 217, 118],
+        [255, 96, 43],
+      ];
+      function initFFT() {
+        N = +$("fft").value;
+        firstFrame = true;
+        [wave, re, im, win, rev, cos, sin, power, db, high] = Array.from(
+          { length: 10 },
+          () => new Float32Array(N),
+        );
+        high.fill(-140);
+        db.fill(-140);
+        for (let i = 0; i < N; i++) {
+          const a = (2 * Math.PI * i) / N;
+          win[i] = 0.5 - 0.5 * Math.cos(a);
+          cos[i] = Math.cos(a);
+          sin[i] = -Math.sin(a);
+          rev[i] = (rev[i >> 1] >> 1) | (((i & 1) * N) / 2);
+        }
+        if (analyser) analyser.fftSize = N;
+        wc.clearRect(0, 0, 720, 180);
+        const band = $("band").value;
+        logAxis = band === "full";
+        lo = band === "high" ? 2000 : logAxis ? 20 : 0;
+        hi = Math.min(rate / 2, Number(band) || 20000);
+        $("resolution").textContent =
+          (rate / N).toFixed(2) +
+          " Hz per bin · " +
+          Math.round((1000 * N) / rate) +
+          " ms window at " +
+          rate +
+          " Hz. Display range only. RMS uses the entire signal.";
+      }
+      const freq = (x) => (logAxis ? lo * (hi / lo) ** x : lo + x * (hi - lo));
+      const pos = (f) => (logAxis ? Math.log(f / lo) / Math.log(hi / lo) : (f - lo) / (hi - lo));
+      function bucket(a, x, w) {
+        const i = Math.max(1, Math.round((freq(x) * N) / rate)),
+          j = Math.min(N / 2 - 1, Math.round((freq(x + 1 / w) * N) / rate));
+        let v = a[Math.min(i, N / 2 - 1)];
+        for (let k = i + 1; k < j; k++) v = Math.max(v, a[k]);
+        return v;
+      }
+      function waterfall() {
+        wc.drawImage(water, 0, 1);
+        for (let i = 0; i < 720; i++) {
+          let x = Math.max(0, Math.min(5.99, (bucket(db, i / 720, 720) + 100) / 16));
+          const j = Math.floor(x);
+          x -= j;
+          for (let c = 0; c < 3; c++)
+            row.data[i * 4 + c] = palette[j][c] * (1 - x) + palette[j + 1][c] * x;
+          row.data[i * 4 + 3] = 255;
+        }
+        wc.putImageData(row, 0, 0);
+      }
+      function analyze(t) {
+        if (demo) {
+          const root = +$("tone").value,
+            sweep = 700 + 500 * Math.sin(t / 2400);
+          for (let i = 0; i < N; i++) {
+            const u = 2 * Math.PI * (i / rate + t / 1000),
+              a = root * u;
+            wave[i] =
+              (0.16 + 0.035 * Math.sin(t / 600)) * Math.sin(a) +
+              0.068 * Math.sin(2 * a) +
+              0.028 * Math.sin(3 * a) +
+              0.035 * Math.sin(u * sweep) +
+              0.016 * (Math.random() - 0.5);
+          }
+        } else analyser.getFloatTimeDomainData(wave);
+        let sum = 0;
+        for (let i = 0; i < N; i++) {
+          sum += wave[i] ** 2;
+          re[rev[i]] = wave[i] * win[i];
+          im[i] = 0;
+        }
+        level = 10 * Math.log10(Math.max(1e-14, sum / N));
+        for (let m = 1; m < N; m *= 2) {
+          const step = N / (2 * m);
+          for (let i = 0; i < N; i += 2 * m)
+            for (let j = 0; j < m; j++) {
+              const a = i + j,
+                b = a + m,
+                k = j * step,
+                x = cos[k] * re[b] - sin[k] * im[b],
+                y = sin[k] * re[b] + cos[k] * im[b];
+              re[b] = re[a] - x;
+              im[b] = im[a] - y;
+              re[a] += x;
+              im[a] += y;
+            }
+        }
+        const alpha = firstFrame ? 1 : +$("smooth").value;
+        let best = 0,
+          total = 0,
+          h = 0;
+        for (let i = 1; i < N / 2; i++) {
+          const p = (power[i] =
+            (1 - alpha) * power[i] + (alpha * (re[i] ** 2 + im[i] ** 2) * 16) / (N * N));
+          db[i] = 10 * Math.log10(p + 1e-14);
+          high[i] = Math.max(high[i], db[i]);
+          if ((i * rate) / N >= lo && (i * rate) / N <= hi && p > power[best]) best = i;
+          total += p;
+          if (p > 0) h += p * Math.log(p);
+        }
+        entropy = total ? (Math.log(total) - h / total) / Math.log(N / 2 - 1) : 0;
+        let shift = 0;
+        if (best > 1 && best < N / 2 - 1) {
+          const a = db[best - 1],
+            b = db[best],
+            c = db[best + 1];
+          shift = Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / (a - 2 * b + c) || 0));
+        }
+        peak =
+          level > -110 && best && db[best] > -110
+            ? Math.max(lo, Math.min(hi, ((best + shift) * rate) / N))
+            : null;
+        firstFrame = false;
+        sample("audio", level);
+        waterfall();
+      }
+      const canvas = $("plot"),
+        g = canvas.getContext("2d");
+      let W, H;
+      function resize() {
+        if (!canvas.clientWidth) return;
+        const d = Math.min(devicePixelRatio || 1, 2);
+        W = canvas.clientWidth;
+        H = canvas.clientHeight;
+        canvas.width = W * d;
+        canvas.height = H * d;
+        g.setTransform(d, 0, 0, d, 0, 0);
+        draw();
+      }
+      new ResizeObserver(resize).observe(canvas);
+      const fmt = (f) => (f >= 1000 ? +(f / 1000).toFixed(1) + "k" : Math.round(f));
+      function draw() {
+        if (!W || $("scope").hidden) return;
+        const audio = selected === "audio",
+          specMode = audio && view !== 2;
+        const ribbon = specMode && view === 0 ? 48 : 0;
+        const L = 40,
+          T = 26,
+          B = H - 30 - ribbon,
+          R = W - 17,
+          w = R - L,
+          h = B - T;
+        const data = series[selected] || [],
+          valid = audio ? !firstFrame : fresh(selected) || (frozen && data.length);
+        const v = audio ? peak : valid ? (frozen ? data.at(-1)?.v : latest[selected]?.v) : null;
+        $("value").textContent = v == null ? "—" : v.toFixed(audio ? 1 : 2);
+        $("level").textContent = audio
+          ? (level?.toFixed(1) ?? "—")
+          : data.length
+            ? String(data.length)
+            : "—";
+        g.clearRect(0, 0, W, H);
+        g.font = "10px monospace";
+        function line(x, y, x2, y2, c = "#294043") {
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x2, y2);
+          g.strokeStyle = c;
+          g.lineWidth = 1;
+          g.stroke();
+        }
+        function label(s, x, y, align = "center", color = "#91a9ad") {
+          g.fillStyle = color;
+          g.textAlign = align;
+          g.fillText(s, x, y);
+        }
+        let low = -1,
+          top = 1;
+        if (!audio) {
+          const vs = data.map((p) => p.v);
+          low = Math.min(...vs, vs[0] ?? 0);
+          top = Math.max(...vs, vs[0] ?? 1);
+          const pad = Math.max(0.01, (top - low) * 0.15);
+          low -= pad;
+          top += pad;
+        }
+        if (view === 1 && audio && valid) g.drawImage(water, L, T, w, h);
+        for (let i = 0; i <= 4; i++) {
+          let y = T + (h * i) / 4;
+          if (view !== 1 || !audio) line(L, y, R, y);
+          label(
+            specMode
+              ? view === 1
+                ? i === 0
+                  ? "now"
+                  : "−" + Math.round((180 * i) / 4) + "r"
+                : -25 * i
+              : +(top - ((top - low) * i) / 4).toPrecision(2),
+            L - 6,
+            y + 3,
+            "right",
+          );
+        }
+        const ticks =
+          specMode && logAxis
+            ? [20, 100, 500, 2000, 10000, hi]
+            : Array.from({ length: 5 }, (_, i) => i / 4);
+        let prior = -100;
+        for (let q of ticks) {
+          let x = specMode && logAxis ? pos(q) : q,
+            X = L + x * w;
+          if (X - prior < 33 || x > 1) continue;
+          prior = X;
+          line(X, T, X, B, view === 1 ? "#ffffff22" : "#294043");
+          label(
+            specMode
+              ? fmt(freq(x)) + (x === 1 ? " Hz" : "")
+              : audio
+                ? Math.round(((x * N) / rate) * 1000) + "ms"
+                : Math.round(30 * (x - 1)) + "s",
+            X,
+            B + 17 + ribbon,
+            x > 0.94 ? "right" : "center",
+          );
+        }
+        if (valid && ribbon) {
+          g.drawImage(water, 0, 0, 720, 42, L, B + 6, w, 42);
+          label("now", L - 6, B + 15, "right");
+        }
+        if (valid && specMode && hi < rate / N) {
+          label("Increase FFT size for this range", L + w / 2, T + h / 2);
+          return;
+        }
+        if (!valid) {
+          label("Waiting for input", L + w / 2, T + h / 2);
+          return;
+        }
+        const yof = (a) =>
+          B - h * Math.min(1, Math.max(0, specMode ? (a + 100) / 100 : (a - low) / (top - low)));
+        function trace(arr, color, fill) {
+          g.beginPath();
+          if (!audio) {
+            let prev = 0;
+            const end = frozen ? data.at(-1)?.t : now();
+            data.forEach(({ t, v }) => {
+              if (end - t > 30000) return;
+              const x = L + w * (1 - (end - t) / 30000);
+              if (t - prev > 2200) g.moveTo(x, yof(v));
+              else g.lineTo(x, yof(v));
+              prev = t;
+            });
+          } else
+            for (let i = 0; i < w; i++) {
+              let v;
+              if (specMode) v = bucket(arr, i / w, w);
+              else {
+                let min = 1,
+                  max = -1;
+                for (let j = Math.floor((i * N) / w); j < Math.floor(((i + 1) * N) / w); j++) {
+                  min = Math.min(min, arr[j]);
+                  max = Math.max(max, arr[j]);
+                }
+                g.lineTo(L + i, yof(min));
+                v = max;
+              }
+              g.lineTo(L + i, yof(v));
+            }
+          g.strokeStyle = color;
+          g.lineWidth = 1.5;
+          g.stroke();
+          if (fill) {
+            g.lineTo(R, B);
+            g.lineTo(L, B);
+            g.closePath();
+            const grad = g.createLinearGradient(0, T, 0, B);
+            grad.addColorStop(0, "#60ffc373");
+            grad.addColorStop(1, "#60ffc302");
+            g.fillStyle = grad;
+            g.fill();
+          }
+        }
+        if (view !== 1 || !audio) {
+          if (peakHold && specMode) trace(high, "#ff9f63", false);
+          trace(specMode ? db : wave, "#95ffcc", specMode);
+        }
+        if (specMode && peak && view === 0) {
+          const x = L + w * pos(peak),
+            y = yof(db[Math.round((peak * N) / rate)]);
+          line(x, T, x, B, "#ff834980");
+          g.fillStyle = "#ff7944";
+          g.beginPath();
+          g.arc(x, y, 4, 0, 7);
+          g.fill();
+        }
+        let tip = specMode
+          ? view === 1
+            ? "HISTORY · 180 ROWS"
+            : "dBFS  ·  Hz →"
+          : audio
+            ? "AMPLITUDE"
+            : "LAST 30 s";
+        if (cursor != null) {
+          const x = cursor;
+          line(L + x * w, T, L + x * w, B, "white");
+          tip = specMode
+            ? freq(x).toFixed(1) + " Hz  " + bucket(db, x, w).toFixed(1) + " dBFS"
+            : audio
+              ? (((x * N) / rate) * 1000).toFixed(1) + " ms  " + wave[Math.floor(x * (N - 1))].toFixed(3)
+              : "";
+          if (!audio && data.length) {
+            const target = data.at(-1).t - (1 - x) * 30000;
+            const p = data.reduce((a, b) => (Math.abs(a.t - target) < Math.abs(b.t - target) ? a : b));
+            tip = ((p.t - data.at(-1).t) / 1000).toFixed(1) + " s  " + p.v.toFixed(3);
+          }
+        }
+        label(tip, L, 15, "left", "#bdd4d3");
+        label(
+          demo ? "SIMULATED" : frozen ? "FROZEN" : ext[selected] ? "RECEIVER" : "DEVICE",
+          R,
+          15,
+          "right",
+          "#ffad7e",
+        );
+      }
+      function inspect(e) {
+        cursor = Math.max(
+          0,
+          Math.min(1, (e.clientX - canvas.getBoundingClientRect().left - 40) / (W - 57)),
+        );
+        draw();
+      }
+      canvas.onpointerdown = (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        inspect(e);
+      };
+      canvas.onpointermove = (e) => {
+        if (e.buttons) inspect(e);
+      };
+      canvas.ondblclick = () => {
+        cursor = null;
+        draw();
+      };
+      $("views")
+        .querySelectorAll("button")
+        .forEach(
+          (b, i) =>
+            (b.onclick = () => {
+              view = i;
+              cursor = null;
+              ui();
+            }),
+        );
+      $("pause").onclick = () => {
+        frozen = !frozen;
+        cursor = null;
+        if (frozen) cal = null;
+        if (!frozen) {
+          wc.clearRect(0, 0, 720, 180);
+          firstFrame = true;
+        }
+        ui();
+      };
+      $("hold").onclick = () => {
+        peakHold = !peakHold;
+        high.fill(-140);
+        ui();
+      };
+      $("band").onchange = $("fft").onchange = reset;
+      $("start").onclick = () => toggle("audio");
+      $("snap").onclick = () => {
+        const c = document.createElement("canvas");
+        c.width = canvas.width;
+        c.height = canvas.height + 80;
+        const x = c.getContext("2d");
+        x.fillStyle = "#101e21";
+        x.fillRect(0, 0, c.width, c.height);
+        x.fillStyle = "white";
+        x.font = "16px monospace";
+        x.fillText(
+          "Fieldscope / " + $("title").textContent + " / " + $("state").textContent,
+          14,
+          26,
+          c.width - 28,
+        );
+        x.drawImage(canvas, 0, 40);
+        x.fillText(
+          new Date().toISOString() + "   " + $("value").textContent + " " + $("unit").textContent,
+          14,
+          c.height - 14,
+          c.width - 28,
+        );
+        c.toBlob((b) => download(b, "png"));
+      };
+      function ui() {
+        const audio = selected === "audio",
+          active = Object.keys(live).length;
+        $("state").textContent = demo
+          ? "Demo"
+          : active
+            ? frozen
+              ? "Paused"
+              : "Live"
+            : Object.keys(pending).length
+              ? "Starting"
+              : "Idle";
+        $("state").classList.toggle("on", !!active);
+        $("title").textContent = audio
+          ? "Acoustic " + ["spectrum", "waterfall", "waveform"][view]
+          : spec[selected][0];
+        $("measure").textContent = audio ? "Peak frequency" : "Latest reading";
+        $("unit").textContent = audio ? "Hz" : spec[selected][1];
+        $("second").textContent = audio ? "RMS · dBFS" : "Samples";
+        $("views").hidden = !audio;
+        [...$("views").children].forEach((b, i) => b.classList.toggle("chosen", i === view));
+        $("band").hidden = !audio || view === 2;
+        $("hold").hidden = !audio || view !== 0;
+        $("hold").classList.toggle("active", peakHold);
+        $("pause").innerHTML = frozen ? icon("play") + "Resume" : icon("pause") + "Freeze";
+        $("start").innerHTML =
+          live.audio || pending.audio ? icon("stop") + "Stop mic" : icon("mic") + "Start mic";
+        $("info").textContent =
+          (frozen
+            ? "Analysis paused. Sensors remain enabled. "
+            : demo
+              ? "Simulated audio · No microphone access. "
+              : "") +
+          (audio
+            ? $("band").value === "20"
+              ? "* Sub-20 Hz bins cannot confirm infrasound. Use an external pressure sensor."
+              : "Drag to inspect. Double-tap to clear. Levels are digital, not sound pressure."
+            : spec[selected][3] || "Receiver value · Unverified calibration.");
+        $("linkState").textContent = live.hub ? "Connected" : ws ? "Connecting" : "Offline";
+        $("link").textContent = ws ? "Disconnect" : "Connect receiver";
+        $("record").textContent = recording ? "Stop recording" : "Record 1 Hz";
+        document.querySelector("nav button[data-page=log]").lastChild.textContent = recording
+          ? "● Recording"
+          : "Field log";
+        $("channels").replaceChildren();
+        $("inputs").replaceChildren();
+        for (const k of [
+          ...native,
+          ...(latest.rotation ? ["rotation"] : []),
+          ...Object.keys(ext).filter((k) => latest[k]),
+        ]) {
+          const [name, u, i, desc] = spec[k],
+            b = document.createElement("button");
+          b.className = "strip";
+          b.innerHTML =
+            icon(i || "radio") +
+            "<div>" +
+            name +
+            "<small>" +
+            (demo && k === "audio"
+              ? "Simulated"
+              : ext[k]
+                ? "Receiver"
+                : k === "light"
+                  ? "Camera estimate"
+                  : "Device") +
+            '</small></div><b id="out-' +
+            k +
+            '">—</b>';
+          b.onclick = () =>
+            live[k] || latest[k] ? choose(k) : k === "rotation" ? page("sources") : toggle(k);
+          $("channels").append(b);
+          if (native.includes(k)) {
+            const div = document.createElement("div");
+            div.className = "card";
+            div.innerHTML =
+              '<div class="row"><h2>' +
+              name +
+              "</h2><button>" +
+              (pending[k] ? "Cancel" : live[k] ? "Stop" : "Enable") +
+              "</button></div><p>" +
+              desc +
+              "</p>";
+            div.querySelector("button").onclick = () => toggle(k);
+            $("inputs").append(div);
+          }
+        }
+        refresh();
+        draw();
+      }
+      function refresh() {
+        for (const k in spec) {
+          const el = $("out-" + k);
+          if (el)
+            el.textContent = fresh(k)
+              ? latest[k].v.toFixed(1) + " " + spec[k][1]
+              : pending[k]
+                ? "Starting"
+                : live[k] || ext[k]
+                  ? "No data"
+                  : "Enable +";
+        }
+        $("mark").disabled = $("add").disabled = !fresh(selected) || frozen;
+        $("base").disabled = frozen || !fresh(selected) || !!cal;
+        $("base").textContent = cal
+          ? "Sampling · " + Math.ceil((10000 - now() + cal.start) / 1000) + " s"
+          : "Capture baseline";
+        const r = ref[selected];
+        $("ref").textContent = r
+          ? "Median " + r.m.toFixed(2) + " · robust spread " + r.s.toFixed(3) + " " + spec[selected][1]
+          : "";
+        $("stats").textContent = fresh("audio")
+          ? "Normalized audio entropy " + entropy.toFixed(3) + " · " + rate + " Hz sampling"
+          : "Enable audio for spectral statistics.";
+        let correlations = [];
+        const seq = series[selected] || [];
+        let diff = 0,
+          nDiff = 0;
+        for (let i = 1; i < seq.length; i++) {
+          const dt = seq[i].t - seq[i - 1].t;
+          if (dt >= 180 && dt <= 260) {
+            diff += (seq[i].v - seq[i - 1].v) ** 2;
+            nDiff++;
+          }
+        }
+        let detail =
+          nDiff > 5
+            ? "Allan deviation " + Math.sqrt(diff / (2 * nDiff)).toPrecision(3) + " " + spec[selected][1]
+            : "";
+        if (!firstFrame && fresh("audio") && selected === "audio") {
+          let bandSum = 0;
+          for (
+            let i = Math.max(1, Math.ceil((lo * N) / rate));
+            i <= Math.min(N / 2 - 1, Math.floor((hi * N) / rate));
+            i++
+          )
+            bandSum += power[i];
+          detail +=
+            " · Band RMS " + (10 * Math.log10(Math.max(1e-14, bandSum / 3))).toFixed(1) + " dBFS";
+          if (peak) {
+            const lag = Math.round(rate / peak);
+            if (lag < N / 2) {
+              let xy = 0,
+                xx = 0,
+                yy = 0;
+              for (let i = lag; i < N; i++) {
+                let x = wave[i],
+                  y = wave[i - lag];
+                xy += x * y;
+                xx += x * x;
+                yy += y * y;
+              }
+              if (xx * yy > 0) detail += " · Period correlation " + (xy / Math.sqrt(xx * yy)).toFixed(2);
+            }
+            const root = db[Math.round((peak * N) / rate)];
+            for (let h = 2; h <= 4 && peak * h < rate / 2 - rate / N; h++)
+              detail +=
+                " · H" + h + " " + (db[Math.round((peak * h * N) / rate)] - root).toFixed(1) + " dBc";
+          }
+        }
+        $("detail").textContent = detail;
+        for (const k of Object.keys(series)) {
+          if (k === selected) continue;
+          const xs = series[selected] || [],
+            ys = new Map(series[k].map((p) => [p.t, p.v]));
+          let a = 0,
+            b = 0,
+            c = 0,
+            d = 0,
+            e = 0,
+            n = 0;
+          for (const { t, v: x } of xs)
+            if (ys.has(t)) {
+              const y = ys.get(t);
+              n++;
+              a += x;
+              b += y;
+              c += x * x;
+              d += y * y;
+              e += x * y;
+            }
+          if (n >= 20 && n * c > a * a && n * d > b * b && fresh(k) && fresh(selected)) {
+            const pair = xs.filter((p) => ys.has(p.t)).map((p) => [p.v, ys.get(p.t)]);
+            let msg =
+              spec[k][0] +
+              " " +
+              ((n * e - a * b) / Math.sqrt((n * c - a * a) * (n * d - b * b))).toFixed(2);
+            if (pair.length >= 64) {
+              const times = xs.filter((p) => ys.has(p.t)).map((p) => p.t);
+              if (times.slice(1).every((t, i) => t - times[i] >= 180 && t - times[i] <= 240)) {
+                let crossR = 0,
+                  crossI = 0,
+                  xx = 0,
+                  yy = 0;
+                for (let start = 0; start + 32 <= n; start += 16) {
+                  let xr = 0,
+                    xi = 0,
+                    yr = 0,
+                    yi = 0;
+                  for (let j = 0; j < 32; j++) {
+                    const w = 0.5 - 0.5 * Math.cos((Math.PI * j) / 16),
+                      r = w * Math.cos((Math.PI * j) / 4),
+                      q = w * Math.sin((Math.PI * j) / 4);
+                    const [x, y] = pair[start + j];
+                    xr += x * r;
+                    xi += x * q;
+                    yr += y * r;
+                    yi += y * q;
+                  }
+                  crossR += xr * yr + xi * yi;
+                  crossI += xi * yr - xr * yi;
+                  xx += xr * xr + xi * xi;
+                  yy += yr * yr + yi * yi;
+                }
+                if (xx * yy > 1e-18)
+                  msg +=
+                    " (Welch coherence at ~" +
+                    ((125 * (n - 1)) / (times[n - 1] - times[0])).toFixed(2) +
+                    " Hz: " +
+                    ((crossR ** 2 + crossI ** 2) / (xx * yy)).toFixed(2) +
+                    ")";
+              }
+            }
+            correlations.push(msg);
+          }
+        }
+        $("cor").textContent = correlations.length
+          ? "Pearson r · " + correlations.join(" · ")
+          : "Run two varying inputs together to compare trends.";
+      }
+      const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+      $("base").onclick = () => {
+        cal = { start: now(), values: [] };
+      };
+      function collect(t) {
+        if (cal && fresh(selected) && latest[selected].t !== cal.stamp) {
+          cal.stamp = latest[selected].t;
+          cal.values.push(latest[selected].v);
+        }
+        if (cal && t - cal.start >= 10000) {
+          const a = cal.values;
+          cal = null;
+          if (a.length >= 20) {
+            const m = median(a),
+              s = 1.4826 * median(a.map((v) => Math.abs(v - m)));
+            ref[selected] = { m, s };
+            save("baseline", "Median " + m + " MAD scale " + s);
+            say(s ? "Baseline saved" : "Flat baseline. Change alerts disabled.");
+          } else say("Insufficient samples. Try again.");
+        }
+        for (const k in latest) {
+          if (!fresh(k) || series[k]?.at(-1)?.stamp === latest[k].t) continue;
+          if (k === "rotation" && !series[k]) ui();
+          const a = (series[k] ??= []),
+            v = latest[k].v;
+          a.push({ t, v, stamp: latest[k].t });
+          while (a[0].t < t - 30000) a.shift();
+          const r = ref[k];
+          if (
+            r?.s > 0 &&
+            Math.abs(v - r.m) > +$("threshold").value * r.s &&
+            t - (recently[k] ?? -Infinity) > 10000
+          ) {
+            recently[k] = t;
+            save("change", "Deviation from baseline", k);
+            say(spec[k][0] + " level changed");
+          }
+        }
+      }
+      // Local bounded log. Store scalar data only.
+      let dbStore,
+        entries = [],
+        limit = 40;
+      const keys = [
+        "time",
+        "event",
+        "source",
+        "channel",
+        "value",
+        "unit",
+        "peakHz",
+        "sampleRate",
+        "fftSize",
+        "band",
+        "note",
+      ];
+      function memoryOnly() {
+        $("storage").textContent = "Browser storage unavailable. Export this session before leaving.";
+        dbStore = null;
+      }
+      try {
+        const open = indexedDB.open("Fieldscope1", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("log", { autoIncrement: true });
+        open.onerror = memoryOnly;
+        open.onsuccess = () => {
+          dbStore = open.result;
+          let prior = entries.slice();
+          const req = dbStore.transaction("log").objectStore("log").getAll();
+          req.onsuccess = () => {
+            entries = req.result.concat(entries).slice(-5000);
+            list();
+          };
+          prior.forEach(write);
+        };
+      } catch {
+        memoryOnly();
+      }
+      function write(e) {
+        if (!dbStore) return;
+        try {
+          const tx = dbStore.transaction("log", "readwrite"),
+            s = tx.objectStore("log");
+          tx.onabort = memoryOnly;
+          s.add(e).onsuccess = (a) => {
+            if (a.target.result > 5000) s.delete(IDBKeyRange.upperBound(a.target.result - 5000));
+          };
+        } catch {
+          memoryOnly();
+        }
+      }
+      function save(event, note = "", k = selected) {
+        if (!fresh(k) || frozen) return;
+        const audio = k === "audio";
+        const item = {
+          time: new Date().toISOString(),
+          event,
+          source: demo ? "demo" : ext[k] ? "receiver" : k === "light" ? "camera estimate" : "device",
+          channel: k,
+          value: latest[k].v,
+          unit: spec[k][1],
+          peakHz: audio && !firstFrame ? peak : null,
+          sampleRate: audio ? rate : null,
+          fftSize: audio ? N : null,
+          band: audio ? $("band").value : null,
+          note,
+        };
+        entries.push(item);
+        if (entries.length > 5000) entries.shift();
+        write(item);
+        if (!$("log").hidden) list();
+      }
+      function list() {
+        $("count").textContent = entries.length + " entries";
+        $("entries").replaceChildren();
+        if (!entries.length) $("entries").textContent = "No readings saved yet.";
+        for (const e of entries.slice(-limit).reverse()) {
+          const el = document.createElement("div");
+          el.className = "entry";
+          for (const [tag, str] of [
+            ["time", new Date(e.time).toLocaleString() + " · " + e.source],
+            [
+              "strong",
+              e.event +
+                " · " +
+                spec[e.channel][0] +
+                " " +
+                e.value.toFixed(2) +
+                " " +
+                e.unit +
+                (e.peakHz == null ? "" : " · " + e.peakHz.toFixed(1) + " Hz"),
+            ],
+            ["small", e.note],
+          ]) {
+            const node = document.createElement(tag);
+            node.textContent = str;
+            el.append(node);
+          }
+          $("entries").append(el);
+        }
+        $("more").hidden = entries.length <= limit;
+        for (const k of ["csv", "json", "clear"]) $(k).disabled = !entries.length;
+      }
+      $("more").onclick = () => {
+        limit += 40;
+        list();
+      };
+      $("clear").onclick = () => {
+        if (confirm("Delete all saved entries on this device?")) {
+          entries = [];
+          dbStore?.transaction("log", "readwrite").objectStore("log").clear();
+          list();
+        }
+      };
+      $("mark").onclick = $("add").onclick = () => {
+        save("mark", $("note").value);
+        $("note").value = "";
+        say("Mark saved · " + (demo ? "demo" : spec[selected][0]));
+      };
+      $("record").onclick = () => {
+        if (!recording && (frozen || !Object.keys(latest).some(fresh)))
+          return say("Start or resume a channel first");
+        recording = !recording;
+        ui();
+      };
+      function download(blob, ext) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "fieldscope-" + Date.now() + "." + ext;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      }
+      $("json").onclick = () =>
+        download(new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" }), "json");
+      $("csv").onclick = () => {
+        const cell = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+        const lines = entries.map((e) =>
+          keys.map((k) => cell(k === "note" && /^\s*[=+@-]/.test(e[k]) ? "'" + e[k] : e[k])).join(","),
+        );
+        download(
+          new Blob(["\uFEFF" + [keys.join(","), ...lines].join("\r\n")], {
+            type: "text/csv;charset=utf-8",
+          }),
+          "csv",
+        );
+      };
+      let tick = 0,
+        slow = 0,
+        logTime = 0;
+      function loop(t) {
+        requestAnimationFrame(loop);
+        if (document.hidden || t - tick < (N > 16384 ? 95 : 48)) return;
+        tick = t;
+        if (!frozen) {
+          if (demo || (live.audio && ctx.state === "running" && !stream.getAudioTracks()[0].muted))
+            analyze(t);
+          else if (!fresh("audio")) {
+            firstFrame = true;
+            peak = level = null;
+          }
+          if (t - slow >= 190) {
+            slow = t;
+            if (live.light && $("video").readyState >= 2 && !cam.getVideoTracks()[0].muted) {
+              pix.drawImage($("video"), 0, 0, 48, 36);
+              const pixels = pix.getImageData(0, 0, 48, 36).data;
+              let sum = 0;
+              for (let i = 0; i < pixels.length; i += 4)
+                sum += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+              sample("light", (100 * sum) / (255 * 48 * 36));
+            }
+            collect(t);
+            refresh();
+            if (recording && t - logTime >= 1000) {
+              logTime = t;
+              for (const k in latest) save("sample", "", k);
+            }
+          }
+          const sec = Math.max(0, Math.floor((t - started) / 1000));
+          $("clock").textContent =
+            demo || Object.keys(live).length
+              ? [Math.floor(sec / 60), sec % 60].map((x) => String(x).padStart(2, "0")).join(":")
+              : "—";
+          draw();
+        }
+      }
+      initFFT();
+      ui();
+      resize();
+      requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>
