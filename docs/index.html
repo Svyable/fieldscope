@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#f5f4ee" />
+    <meta name="theme-color" content="#070e1b" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Fieldscope · Signal analyzer</title>
     <style>
@@ -21,7 +21,7 @@
         box-sizing: border-box;
       }
       :root {
-        --paper: #f5f4ee;
+        --paper: #070e1b;
         --ink: #172526;
         --muted: #586563;
         --line: #d7d9d2;
@@ -488,6 +488,350 @@
           width: 32px;
         }
       }
+      :root {
+        color-scheme: dark;
+        --paper: #070e1b;
+        --ink: #eff6ff;
+        --muted: #9aaeca;
+        --line: #23354e;
+        --fire: #54e4ed;
+        --mint: #8ef7ec;
+        --surface: #101d31;
+      }
+      body {
+        background: radial-gradient(ellipse at 50% -80px, #102546, transparent 580px), var(--paper);
+        min-height: 100svh;
+      }
+      main,
+      nav > div {
+        width: min(100%, 1060px);
+      }
+      header {
+        margin-bottom: 14px;
+      }
+      .brand {
+        font-size: 23px;
+        letter-spacing: -1px;
+      }
+      .logo {
+        background: transparent;
+        color: var(--fire);
+        border: 1px solid #295974;
+        border-radius: 50%;
+        padding: 6px;
+      }
+      .status {
+        background: #101e30;
+        border-color: var(--line);
+        color: #b9cbe0;
+      }
+      .status:before {
+        background: #849eba;
+      }
+      .status.on {
+        color: var(--mint);
+        background: #0a2b35;
+        border-color: #19545e;
+      }
+      .on:before {
+        background: #71eecb;
+        box-shadow: 0 0 9px #52eec1;
+      }
+      nav {
+        background: #081222f5;
+      }
+      nav button {
+        gap: 5px;
+        padding: 7px 2px;
+      }
+      nav button.chosen {
+        color: var(--fire);
+      }
+      nav button.chosen svg {
+        filter: drop-shadow(0 0 6px #39defa66);
+      }
+      input[type="url"],
+      input[type="text"],
+      pre,
+      .tabs,
+      #physical button {
+        background: var(--surface);
+        color: var(--ink);
+      }
+      .tabs button {
+        color: var(--muted);
+      }
+      .tabs .chosen,
+      #physical button.chosen,
+      .dark {
+        color: var(--fire);
+        background: #12384c;
+        border-color: #226076;
+      }
+      .panel,
+      #health {
+        background: #081426;
+        border: 1px solid #233e57;
+        box-shadow: none;
+      }
+      .panel .tools {
+        border-color: var(--line);
+      }
+      .panel select,
+      .panel button {
+        color: #c3d6ee;
+      }
+      #toast {
+        background: #193754;
+        border: 1px solid #457092;
+      }
+      #atlas {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+      }
+      .planet,
+      .labBox {
+        background: #091527;
+        border: 1px solid var(--line);
+        border-radius: 21px;
+        overflow: hidden;
+      }
+      .planet {
+        background: radial-gradient(ellipse at 50% 48%, #0d3555, transparent 65%), #071223;
+      }
+      .planet > .row,
+      .labBox {
+        padding: 16px;
+      }
+      .planet > .row {
+        padding-bottom: 0;
+      }
+      .planet h1 {
+        font-size: 23px;
+        letter-spacing: -0.7px;
+        line-height: 1.3;
+      }
+      .kicker {
+        font: 600 10px var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: var(--fire);
+        margin-bottom: 5px;
+      }
+      #utc {
+        font-size: 11px;
+        color: #b5cae2;
+        letter-spacing: 0.02em;
+      }
+      #earth {
+        height: clamp(248px, 34svh, 386px);
+        touch-action: none;
+        cursor: grab;
+      }
+      #earth:active {
+        cursor: grabbing;
+      }
+      #earth:focus-visible {
+        outline-offset: -3px;
+      }
+      .worldFoot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 5px 14px 12px;
+        gap: 5px;
+      }
+      .worldFoot button {
+        padding: 8px 10px;
+        color: #ffcd88;
+        border: 1px solid #594635;
+        background: #231f21;
+        font-size: 12px;
+      }
+      #centerText {
+        font: 12px var(--mono);
+        color: #d8e9fe;
+      }
+      .worldFoot small {
+        font-size: 11px;
+        display: block;
+      }
+      .planet details {
+        padding: 6px 15px;
+      }
+      .planet summary {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 30px;
+        font-weight: 500;
+      }
+      a {
+        color: var(--fire);
+      }
+      #rack {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+      }
+      #rack button {
+        background: linear-gradient(130deg, #14243a, #0c1728);
+        text-align: left;
+        align-items: stretch;
+        flex-direction: column;
+        padding: 12px;
+        gap: 8px;
+        border-radius: 16px;
+        min-width: 0;
+        overflow: hidden;
+      }
+      #rack button:enabled:hover {
+        border-color: var(--tone);
+      }
+      #rack button svg {
+        color: var(--tone);
+        width: 19px;
+        height: 19px;
+      }
+      #rack button span {
+        color: var(--tone);
+        font: 11px var(--mono);
+      }
+      #rack strong {
+        font-size: 15px;
+        letter-spacing: -0.3px;
+      }
+      #rack canvas {
+        height: 30px;
+      }
+      #rack button[data-has="true"] {
+        border-color: var(--tone);
+      }
+      #rack button:last-child {
+        grid-column: 1/-1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #rack button:last-child canvas {
+        max-width: 30%;
+      }
+      #rack button:last-child .row {
+        flex: 1;
+      }
+      #devices .row h2 {
+        letter-spacing: -0.6px;
+      }
+      #devices > .row {
+        margin-bottom: 10px;
+      }
+      #devices > .row button {
+        min-height: 40px;
+        font-size: 13px;
+      }
+      #devices p {
+        margin: 10px 2px 0;
+        font-size: 12px;
+      }
+      #lab h1 {
+        font-size: 28px;
+      }
+      #lab .tabs button {
+        font-size: 12px;
+      }
+      #labGraph {
+        height: 190px;
+      }
+      .labBox .row button {
+        flex: 1;
+      }
+      .labBox h2 {
+        font-size: 21px;
+      }
+      #labResult {
+        font: 15px/1.6 var(--mono);
+        color: var(--mint);
+        margin: 10px 0;
+      }
+      #labStatus {
+        margin: 12px 0;
+      }
+      .labBox {
+        max-width: 740px;
+        margin: auto;
+      }
+      #lab {
+        max-width: 740px;
+        margin: auto;
+      }
+      @media (min-width: 780px) {
+        #atlas {
+          grid-template-columns: 1.25fr 1fr;
+          gap: 24px;
+        }
+        #earth {
+          height: 402px;
+        }
+        #rack button {
+          min-height: 105px;
+        }
+        #devices {
+          padding-top: 4px;
+        }
+        #rack button:last-child {
+          min-height: 70px;
+        }
+      }
+      @media (max-width: 375px) {
+        #rack strong {
+          font-size: 13px;
+        }
+        #rack button {
+          padding: 9px;
+        }
+        .worldFoot {
+          padding: 5px 9px 10px;
+        }
+        .worldFoot button {
+          font-size: 11px;
+          padding: 5px;
+        }
+        .planet > .row {
+          padding: 12px 12px 0;
+        }
+        .planet h1 {
+          font-size: 19px;
+        }
+        #utc {
+          font-size: 10px;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        nav > div {
+          gap: 0;
+        }
+      }
+      #views button {
+        font-size: clamp(10px, 3vw, 13px);
+      }
+      #rack button:last-child .row {
+        justify-content: flex-start;
+      }
+      #rack button:last-child strong {
+        order: -1;
+      }
+      #rack button:last-child .row span {
+        margin-left: auto;
+      }
+      #rack button:last-child .row svg {
+        display: none;
+      }
+      #labGraph {
+        background: #070f1c;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
     </style>
   </head>
   <body>
@@ -501,14 +845,93 @@
         <video hidden muted playsinline id="video" aria-label="Camera preview"></video
         ><span class="status" id="state">Idle</span>
       </header>
-      <section id="scope">
+      <section id="atlas">
+        <div class="planet">
+          <div class="row">
+            <div>
+              <div class="kicker">Observatory</div>
+              <h1>Earth now</h1>
+            </div>
+            <time id="utc"></time>
+          </div>
+          <canvas
+            id="earth"
+            tabindex="0"
+            role="img"
+            aria-label="Earth with calculated daylight. Drag or use arrow keys to rotate."
+          ></canvas>
+          <div class="worldFoot">
+            <div>
+              <small>Map center · drag to turn</small>
+              <div id="centerText"></div>
+            </div>
+            <button id="sunView" data-icon="sun">Face the Sun</button>
+          </div>
+          <details>
+            <summary>How daylight is calculated</summary>
+            <p>
+              The gold circle marks where the Sun is directly overhead when visible. The curved boundary
+              marks sunrise or sunset. Both use the device clock and
+              <a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF" target="_blank" rel="noopener"
+                >NOAA solar equations</a
+              >. The view starts over the Americas. Dragging changes the map center only.
+            </p>
+            <p>
+              Land outlines from
+              <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a
+              >. This map does not measure magnetic fields or show your location.
+            </p>
+          </details>
+        </div>
+        <div id="devices">
+          <div class="row">
+            <h2>Instruments</h2>
+            <button data-page="sources" data-icon="tune">Inputs</button>
+          </div>
+          <div id="rack"></div>
+          <p>
+            Tap an instrument to start it or inspect its readings. Traces cover the last 30 seconds. Each
+            has its own scale.
+          </p>
+          <button class="wide dark" id="quickStop" hidden>Stop all inputs</button>
+        </div>
+      </section>
+      <section id="lab" hidden>
+        <div class="kicker">Field experiments</div>
+        <h1>What changed?</h1>
+        <div class="tabs" id="experiments">
+          <button>Sound</button><button>Motion</button><button>Light</button>
+        </div>
+        <div class="labBox">
+          <h2 id="labTitle"></h2>
+          <p id="labGuide"></p>
+          <canvas id="labGraph" aria-label="Two five-second measurements on the same scale"></canvas>
+          <div id="labResult" role="status"></div>
+          <div id="labStatus"></div>
+          <button class="wide primary" id="take"></button>
+          <div class="row spaced">
+            <button id="restart">Reset</button><button id="savePair" disabled>Save to log</button>
+          </div>
+          <details>
+            <summary>What does this tell me?</summary>
+            <p id="labExplain"></p>
+            <p>
+              Each pass takes five seconds. Compare medians using the same phone, source and settings.
+              Interrupted measurements are discarded. Only the summaries you choose to save enter the
+              field log.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section id="scope" hidden>
         <div>
           <div class="row">
             <h2 id="title">Acoustic spectrum</h2>
             <time id="clock">—</time>
           </div>
           <div class="tabs" id="views">
-            <button class="chosen">Spectrum</button><button>Waterfall</button><button>Waveform</button>
+            <button class="chosen">Spectrum</button><button>Waterfall</button><button>Waveform</button
+            ><button>Depth</button>
           </div>
           <div class="panel">
             <div class="row">
@@ -612,7 +1035,7 @@
         <div id="health">
           <div class="row">
             <h2>Device check</h2>
-            <span class="micro" style="color: #bbd4cf">FS 3</span>
+            <span class="micro" style="color: #bbd4cf">FS 4</span>
           </div>
           <p>
             Allow access below. Move the phone gently, speak and vary the light. Only incoming samples
@@ -697,8 +1120,10 @@
     </main>
     <nav>
       <div>
-        <button class="chosen" data-page="scope" data-icon="scope">Monitor</button
+        <button class="chosen" data-page="atlas" data-icon="globe">Earth</button
+        ><button data-page="scope" data-icon="scope">Monitor</button
         ><button data-page="sources" data-icon="tune">Inputs</button
+        ><button data-page="lab" data-icon="experiment">Lab</button
         ><button data-page="log" data-icon="book">Field log</button>
       </div>
     </nav>
@@ -709,6 +1134,8 @@
       const $ = (id) => document.getElementById(id),
         now = () => performance.now();
       const paths = {
+        globe: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2C5 8 6 17 12 22C18 17 19 8 12 2Z",
+        experiment: "M9 3h6M10 3v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8",
         scope: "M2 12h4l3-9 5 18 3-9h5",
         tune: "M4 6h6m4 0h6M4 18h10m4 0h2M4 12h2m4 0h10M10 4v4h4V4zM6 10v4h4v-4zM14 16v4h4v-4z",
         book: "M6 3h14v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M4 19q0-2 2-2h14M8 8h8M8 12h5",
@@ -740,6 +1167,13 @@
           .querySelectorAll("nav button")
           .forEach((b) => b.classList.toggle("chosen", b.dataset.page === id));
         scrollTo(0, 0);
+        if (id !== "lab") cancelPass();
+        if (id === "lab") experimentUI();
+        if (id === "atlas") {
+          tickMap();
+          mapSoon();
+          rack();
+        }
         if (id === "log") list();
         if (id === "sources") diagnostics();
         draw();
@@ -907,7 +1341,7 @@
           .join("\n");
       }
       $("copyCheck").onclick = async () => {
-        const check = "Fieldscope FS 3 · " + new Date().toISOString() + "\n" + report();
+        const check = "Fieldscope FS 4 · " + new Date().toISOString() + "\n" + report();
         try {
           await navigator.clipboard.writeText(check);
           say("Device check copied");
@@ -1139,6 +1573,7 @@
       function clearAudio() {
         if (!firstFrame) {
           high.fill(-140);
+          ridges.length = 0;
           wc.clearRect(0, 0, 720, 180);
         }
         firstFrame = true;
@@ -1146,6 +1581,7 @@
         delete latest.audio;
       }
       function end(k) {
+        if (pass && trials[experiment][0] === k) cancelPass();
         delete pending[k];
         delete live[k];
         delete timing[k];
@@ -1221,6 +1657,7 @@
         }
       }
       function reset() {
+        cancelPass();
         frozen = false;
         cursor = null;
         cal = null;
@@ -1255,7 +1692,7 @@
           return;
         }
 
-        const stay = !$("sources").hidden;
+        const stay = !$("sources").hidden || !$("lab").hidden;
         delete issues[k];
         counts[k] = 0;
         const token = (pending[k] = {});
@@ -1477,6 +1914,7 @@
           rev[i] = (rev[i >> 1] >> 1) | (((i & 1) * N) / 2);
         }
         if (analyser) analyser.fftSize = N;
+        ridges.length = 0;
         wc.clearRect(0, 0, 720, 180);
         const band = $("band").value;
         logAxis = band === "full";
@@ -1505,7 +1943,60 @@
         for (let k = i + 1; k < j; k++) v = Math.max(v, a[k]);
         return v;
       }
+      // Recent measured spectra, drawn in perspective. No waveform is retained here.
+      const ridges = [];
+      function terrain() {
+        const w = W - 52,
+          h = H - 52,
+          t = ridges[0]?.t;
+        if (!ridges.length) return;
+        const idx = cursor == null ? 0 : Math.round(cursor * (ridges.length - 1));
+        const point = ridges[idx];
+        $("value").textContent = point.peak == null ? "—" : point.peak.toFixed(1);
+        $("level").textContent = point.level.toFixed(1);
+        g.font = "11px monospace";
+        g.textAlign = "left";
+        g.fillStyle = "#a3c9da";
+        g.fillText("−" + ((t - point.t) / 1000).toFixed(2) + " s", 14, 16);
+        g.textAlign = "right";
+        g.fillStyle = "#ffd494";
+        g.fillText(frozen ? "FROZEN" : idx ? "HISTORY" : "LATEST", W - 14, 16);
+        for (let j = ridges.length - 1; j >= 0; j--) {
+          const depth = (t - ridges[j].t) / 6000;
+          const x = 18 + depth * 32,
+            base = H - 29 - depth * h * 0.68;
+          const span = w * (1 - 0.16 * depth);
+          g.beginPath();
+          ridges[j].band.forEach((db, i) => {
+            const z = Math.min(1, Math.max(0, (db + 100) / 100));
+            g.lineTo(x + (i * span) / 191, base - z * h * 0.31);
+          });
+          g.strokeStyle =
+            j === idx ? "#ffd184" : "hsl(" + (175 + depth * 72) + " 82% " + (66 - depth * 22) + "%)";
+          g.lineWidth = j === idx ? 2 : 1;
+          g.stroke();
+          g.lineTo(x + span, base + 1);
+          g.lineTo(x, base + 1);
+          g.closePath();
+          g.fillStyle = "#081426ef";
+          g.fill();
+        }
+        g.textAlign = "center";
+        g.fillStyle = "#a3c9da";
+        for (const fraction of [0, 0.25, 0.5, 0.75, 1])
+          g.fillText(fmt(freq(fraction)), 22 + fraction * (w - 4), H - 10);
+      }
       function waterfall() {
+        const t = now();
+        if (!ridges.length || t - ridges[0].t >= 125) {
+          ridges.unshift({
+            t,
+            peak,
+            level,
+            band: Float32Array.from({ length: 192 }, (_, i) => bucket(db, i / 192, 192)),
+          });
+          while (ridges.length && t - ridges.at(-1).t > 6000) ridges.pop();
+        }
         wc.drawImage(water, 0, 1);
         for (let i = 0; i < 720; i++) {
           let x = Math.max(0, Math.min(5.99, (bucket(db, i / 720, 720) + 100) / 16));
@@ -1666,6 +2157,10 @@
           label(enabled ? "No current samples" : "Sensors start only when you tap", W / 2, H / 2 + 40);
           return;
         }
+        if (audio && view === 3) {
+          terrain();
+          return;
+        }
         let low = -1,
           top = 1;
         if (!audio) {
@@ -1806,6 +2301,11 @@
         label(frozen ? "FROZEN" : ext[selected] ? "RECEIVER" : "DEVICE", R, 15, "right", "#ffad7e");
       }
       function inspect(e) {
+        if (view === 3 && selected === "audio") {
+          cursor = Math.max(0, Math.min(1, (e.clientX - canvas.getBoundingClientRect().left) / W));
+          draw();
+          return;
+        }
         cursor = Math.max(
           0,
           Math.min(1, (e.clientX - canvas.getBoundingClientRect().left - 40) / (W - 57)),
@@ -1843,6 +2343,7 @@
         if (!frozen) {
           clearAudio();
           if (ctx) audioReadyAt = ctx.currentTime + N / rate;
+          ridges.length = 0;
           wc.clearRect(0, 0, 720, 180);
           firstFrame = true;
         }
@@ -1884,7 +2385,7 @@
       function ui() {
         const audio = selected === "audio";
         $("title").textContent = audio
-          ? "Acoustic " + ["spectrum", "waterfall", "waveform"][view]
+          ? "Acoustic " + ["spectrum", "waterfall", "waveform", "history"][view]
           : spec[selected][0];
         $("measure").textContent = audio ? "Peak frequency" : "Latest reading";
         $("unit").textContent = audio ? "Hz" : spec[selected][1];
@@ -1908,7 +2409,9 @@
             : audio
               ? $("band").value === "20"
                 ? "* Sub-20 Hz bins cannot confirm infrasound. Use an external pressure sensor."
-                : "Drag to inspect. Double-tap to clear. Levels are digital, not sound pressure."
+                : view === 3
+                  ? "Six seconds of spectra. Newest in front. Freeze and drag right to inspect older peaks."
+                  : "Drag to inspect. Double-tap to clear. Levels are digital, not sound pressure."
               : spec[selected][3] ||
                 spec[owner[selected]]?.[3] ||
                 "Receiver value · Unverified calibration.");
@@ -1959,6 +2462,8 @@
         draw();
       }
       function refresh() {
+        rack();
+        if (!$("lab").hidden) experimentUI();
         diagnostics();
         const ready = Object.keys(latest).some(fresh),
           active = Object.keys(live).length;
@@ -1993,7 +2498,8 @@
                         ? "No data"
                         : "Enable +";
         }
-        $("mark").disabled = $("add").disabled = !fresh(selected) || frozen;
+        $("mark").disabled = $("add").disabled =
+          !fresh(selected) || frozen || (selected === "audio" && view === 3 && cursor != null);
         $("base").disabled = angular(selected) || frozen || !fresh(selected) || !!cal;
         $("base").textContent = cal
           ? "Sampling · " + Math.ceil((10000 - now() + cal.start) / 1000) + " s"
@@ -2122,7 +2628,11 @@
           ? "Pearson r · " + correlations.join(" · ")
           : "Run two varying inputs together to compare trends.";
       }
-      const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+      function median(values) {
+        const a = [...values].sort((x, y) => x - y),
+          mid = a.length >> 1;
+        return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+      }
       $("base").onclick = () => {
         cal = { start: now(), values: [] };
       };
@@ -2238,6 +2748,9 @@
           band: audio ? $("band").value : null,
           note,
         };
+        appendEntry(item);
+      }
+      function appendEntry(item) {
         entries.push(item);
         if (entries.length > 5000) entries.shift();
         write(item);
@@ -2380,6 +2893,7 @@
           if (t - slow >= 190) {
             slow = t;
             collect(t);
+            collectPass(t);
             refresh();
             if (recording && t - logTime >= 1000) {
               logTime = t;
@@ -2393,6 +2907,516 @@
           draw();
         }
       }
+      // Natural Earth 1:110m land, public domain, sampled at one-degree cell centers.
+      const mask = atob(
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/v8/AOD//z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+///D/////5//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAH/j/+//////8PAAAAgB0AAHgAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAOD//wP8//////8BAACAfx4AAAAAAAAAAP4AAAAAAAAAAAAAAAAAAAAAAAA4+I73//n///////8AAAAAfwAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAOAQACDwP4D///////8BAAAAPAQAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAADzAgPP5H8D//////38AAAAAAAAAAAAA4AEAAAD+DwAAAAAAAAAAAAAAAAAAAIC/g7PfBwAA/v////8AAAAAAAAAAADgBwAAwP//PwAA4B8AAAAAAAAAAAAAAAAMAAD8AgAA+P////8AAAAAAAAAAABwAAAA/P//AwAAAAAAAAAAAAAAAAAAAP8Ahvc5OwAA8P///38AAAAAAAAAAAAcAADg////34cHAAcAAAAAAAAAAAAAgN9/xzf8RwAA4P///z8AAAAAAAAAAAAPAB7g//////8fgB8AAAAAAQAAAAAAAO//B3f8/wsA4P///z8AAAAAAAAAAAAPAG////////8f2f8HAAAAAAD4HwAAAAD8H/D4/38A4P///xMAAAAAAPAHAAAAgN//////////////DwAAAAD+///h/4//H+/Bg/8BwP7//w8AAAAAwP8fAAAAj9///////////////88/AeD///////8DB8TPB/4AAP///wAAAAAA8P//AwDjf77/////////////////DwD////////////vh/kPwP//BwAAAAAA/P//H/P//5//////////////////34H8////////////Afw/gP//AQAAAAAA/v+fH////+///////////////////vD///////////9fAPwYgP8PAOA/AAAA/+N/8P//////////////////////QID4///////////Pw/0DAP8HAMAfAACA//F//v////////////////////8/AAP4///////////BBPAHAP4HAAAAAADg//z///////////////////////9/AID///////////8AQ8ABAPwBAAAAAAD8P/7///////////////////////9fAMD//////////z8AwA8AAPgBAAAAAAD+H/7/////////////////////Of8BAID///z//////z8AwD8AAMABAAAAAAD+P/z///////////////////9/wH8AAAD8MwD//////x8AwH8MAAAAAAAAAAD+P2D///////////////////95cAAAAACAAwD8/////38AwP8eAAAAAAAAgAGcH/D//////////////////wEAOAAAAADADgDA/////38AgP8/AAAAAAAAwANAH/T//////////////////wAAfgAAAAAwAAAA//////8PgP8/AAAAAAAAwAFwD/7/////////////////PwAAfwAAAAAGAAAA//////8/wP//AAAAAAAAwAOwA/7/////////////////DwCAPwAAAIAAAAAA/v//////8///BwAAAAAAOAcgcP//////////////////HwAAHwAAAAAAAACA+P//////4///DwAAAAAAOA74/////////////////////wUADwAAAAAAAAAA8P//////4///DwAAAAAAGD///////////////////////wUAAwAAAAAAAAAA8P//////7///FwAAAAAAAB///////////////////////wUAAgAAAAAAAAAA0P//////////DAAAAAAAgOH//////////////////////w0AAAAAAAAAAAAAYP////////8xLAAAAAAAAPz//////////////////////wwAAAAAAAAAAAAAAP7//////38HfgAAAAAAgP///////////////////////wQAAAAAAAAAAAAAAP3///////8HUAAAAAAAAP7/////////////////////fwQAAAAAAAAAAAAAAP////////+XAAAAAAAAAPz///93/D/+////////////PwwAAAAAAAAAAAAAAP////////9/AAAAAAAAAPj//f9j/g/+////////////HwAAAAAAAAAAAAAAAP////////8MAAAAAAAAAPj/+P8B/Mf/////////////DwQAAAAAAAAAAAAAAP///////z8AAAAAAAAAcPzH8/8A8I//////////////Bx4AAAAAAAAAAAAAAP///////x8AAAAAAAAA+H+Aw/8AwA/+//////////9/AA8AAAAAAAAAAAAAAP///////x8AAAAAAAAA+D8Aj//w4R/8//////////8/AAAAAAAAAAAAAAAAAP///////wMAAAAAAAAA+B8wuE/+/z/+/////////98fAAMAAAAAAAAAAAAAAP///////wMAAAAAAAAA+A8wEMf//x/+/////////0cOAAMAAAAAAAAAAAAAAP7//////wEAAAAAAAAA+A8AAI7//x/8/////////wMOAAEAAAAAAAAAAAAAAP7//////wAAAAAAAAAA+AcABob//z/8/////////zccwAEAAAAAAAAAAAAAAPz//////wAAAAAAAAAAQOB/AAQ2/////////////x8c8AEAAAAAAAAAAAAAAPj//////wAAAAAAAAAAQPx/AAAA/////////////w8Y/gEAAAAAAAAAAAAAAPD/////fwAAAAAAAAAA4P8/AAAA/////////////w+EGwAAAAAAAAAAAAAAAMD/////HwAAAAAAAAAA8P9/AACA/////////////x/AAwAAAAAAAAAAAAAAAID/////DwAAAAAAAAAA+P//BwaA/////////////x/AAAAAAAAAAAAAAAAAAID9////BwAAAAAAAAAA/P//D3+E/////////////z9AAAAAAAAAAAAAAAAAAAD5////BwAAAAAAAAAA/P//f////////////////x8AAAAAAAAAAAAAAAAAAADy/x8GBgAAAAAAAAAA/P/////v/8///////////z8AAAAAAAAAAAAAAAAAAAD0/w8ABgAAAAAAAAAA/v////+//4///////////z8AAAAAAAAAAAAAAAAAAADu/wcADgAAAAAAAACA//////8f/x/+/////////x8AAAAAAAAAAAAAAAAAAACI/wcALAAAAAAAAADA//////8//z/g/////////w8AAAAAAAAAAAAAAAAAAACQ/wcACAAAAAAAAADg//////9//r+A/////////wcAAAAAAAAAAAAAAAAAAAAQ/wMAAAAAAAAAAADg//////9//n8cgP///////ycAAAAAAAAAAAAAAAAAAAAA/gMAAAAAAAAAAADw////////+P9/AP///////xEAAAAAAAAAAAAAAAAAAAAA/AMAHQAAAAAAAADw////////+P//APz/f///fxAAAAAAAAAAAAAAAAAAAAAA+AcAYAAAAAAAAAD4////////+f9/APz/B///BgAAAAAAAAAAAAAAAAAAAAAA/AccgAEAAAAAAADw////////8f9/AOD/B/5/AAAAAAAAAAAAAAAAAQAAAAAA+A8eADgAAAAAAADw////////4f8/AOD/Afw/BgAAAAAAAAAAAAAAAAAAAAAA8J8PAPwCAAAAAADw////////4/8fAOD/APw/AgAAAAAAAAAAAAAAAAAAAAAAgP8PAAAAAAAAAADw////////x/8HAOB/APx/ADAAAAAAAAAAAAAAAAAAAAAAAP4PAAAAAAAAAAD4////////h/8BAOA/APz/ADAAAAAAAAAAAAAAAAAAAAAAAID/AAAAAAAAAAD4////////j/8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD/AQAAAAAAAAD4////////nx8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAD4////////vwcAAIAPAMD/AcAAAAAAAAAAAAAAAAAAAAAAAADgAQAAAAAAAAD4////////fwAAAIAPAMD8AQABAAAAAAAAAAAAAAAAAAAAAADAAAgAAAAAAADw////////f2AAAAAPAID4AUACAAAAAAAAAAAAAAAAAAAAAADAAe9TAAAAAADg/////////34AAAAPAEBwAAgAAAAAAAAAAAAAAAAAAAAAAAAAE+9/AAAAAADA/////////38AAAAXAEAgAAQCAAAAAAAAAAAAAAAAAAAAAAAAz///AAAAAACA/////////z8AAAASAMAAAIACAAAAAAAAAAAAAAAAAAAAAAAAyP//AQAAAACA/////////z8AAAAwAIAAAEAHAAAAAAAAAAAAAAAAAAAAAAAAgP//AwAAAAAA/v///////x8AAAAwAAADAAMBAAAAAAAAAAAAAAAAAAAAAAAAwP//fwAAAAAA/A/+/////x8AAAAAAAAHAAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wAAAAAAEAD8/////w8AAAAAADAGwAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wEAAAAAAADA/////wcAAAAAAGAG4AEAAAAAAAAAAAAAAAAAAAAAAAAA4P///wEAAAAAAADA/////wMAAAAAAMAM+AMAAAAAAAAAAAAAAAAAAAAAAAAA4P///wMAAAAAAADg/////wEAAAAAAIAL/gMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wMAAAAAAADg////fwAAAAAAAIAH/vMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wcAAAAAAADg////PwAAAAAAAAAP/gMAAQAAAAAAAAAAAAAAAAAAAAAA+P///38AAAAAAADg////PwAAAAAAAAAO/DmAAwAAAAAAAAAAAAAAAAAAAAAA+P///38BAAAAAADA////HwAAAAAAAAA+/DkA8gAAAAAAAAAAAAAAAAAAAAAA8P////8fAAAAAACA////DwAAAAAAAAA8wChE/gcAAAAAAAAAAAAAAAAAAAAA+P////8/AAAAAACA////BwAAAAAAAAA4AEAA8B8AAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAAAwAEAAxD8NAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAADAAQAAxP+AAAAAAAAAAAAAAAAAAAAA8P//////AQAAAAAA/v//BwAAAAAAAACAHwAAwH8ABAAAAAAAAAAAAAAAAAAA4P//////AQAAAAAA/v//BwAAAAAAAAAAQFYEAMcAAAAAAAAAAAAAAAAAAAAA4P//////AAAAAAAA/v//DwAAAAAAAAAAAAgBAIABMAAAAAAAAAAAAAAAAAAAwP//////AAAAAAAA/v//DwAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAgP////9/AAAAAAAA/P//DwAAAAAAAAAAAAAAAQQAAAAAAAAAAAAAAAAAAAAAgP////8/AAAAAAAA/v//HyAAAAAAAAAAAACAHwQAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA/v//HyAAAAAAAAAAAADADwwAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA////HzAAAAAAAAAAAADsDxwAAAAAAAAAAAAAAAAAAAAAAP7///8fAAAAAAAA////DzgAAAAAAAAAAAD/DxwAAAAAAAAAAAAAAAAAAAAAAPj///8fAAAAAAAA////Dz8AAAAAAAAAAAD/Pz4AAAiAAAAAAAAAAAAAAAAAAOD///8fAAAAAAAA////Ax8AAAAAAAAAAMD//z4AAABAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA////AB8AAAAAAAAAAMD//z8AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAOD//38AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAPz///8BAAEAAAAAAAAAAAAAAAAAAMD///8HAAAAAAAA/P9/gA8AAAAAAAAAgP////8BAAIAAAAAAAAAAAAAAAAAAMD///8DAAAAAAAA/P//gA8AAAAAAAAAwP////8DAAAAAAAAAAAAAAAAAAAAAMD//38AAAAAAAAA/P9/AA8AAAAAAAAAwP////8HAAAAAAAAAAAAAAAAAAAAAOD//x8AAAAAAAAA+P9/AAcAAAAAAAAA4P////8PAAAAAAAAAAAAAAAAAAAAAOD//w8AAAAAAAAA+P8fAAIAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAA4P////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA8P8PAAAAAAAAAAAAgP////8/AAAAAAAAAAAAAAAAAAAAAOD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wEAAAAAAAAAwP8DAAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAOD//wAAAAAAAAAAwP8BAAAAAAAAAAAAAP8D/P8PAAAAAAAAAAAAAAAAAAAAAPD/fwAAAAAAAAAAwH8AAAAAAAAAAAAAgP8A2P8HAAAAAAAAAAAAAAAAAAAAAPD/OwAAAAAAAAAAgAEAAAAAAAAAAAAAAAcA6P8HAAAAAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP8DAAACAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAEAAAAAAAAAAAAAAAAAPz/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAIAAAAAAAAAAAAAAAAAPj/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGgAAAA4AAAAAAAAAAAAAAAAAPg/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAPw/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAALAAAAAAAAAAAAAAAAAPwfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAIADAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAMABAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAP4DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH6AAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAIAfAAAAAAAeeADADwAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAPD/AADA/////////z8AAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAgP///wH4//////////8DAAAAAAAAAAAAAAAAAAAAADAfAAAAAAAAAAAAAADw8////wP+////////////AwAAAAAAAAAAAAAAAAAAAHA/AAAAAAAAAAA8//P//////+D/////////////HwAAAAAAAAAAAAAAAAAAAP5+AAAAAAAA5v////////////D//////////////38AAAAAAAAAAAAAAAAAAAB+AAAAAACA/////////////////////////////38AAAAAAAAAYAYA4ON/OPh/AAAAAADw/////////////////////////////x8AAAAAAADwv/MXgP////8fAAAAAADw/////////////////////////////wMAAAAAAPz///////////8HAAAAAAD+/////////////////////////////wAAAAAAAPz//////////z8AAAAAAP///////////////////////////////wAAAADA/////////////wEAAAAA8P///////////////////////////////wAAAACH////////////PwAAAPgA/////////////////////////////////wcAAAAcgP//////////fwAAAP4BwP//////////////////////////////HwAAAAAAAP7//////////wf8wD8AwP//////////////////////////////DwAAAAAA/v////////////8HAAD4////////////////////////////////HwAAAAAA+P//////////////4f///////////////////////////////////wAAAAAA/P///////////////////////////////////////////////////x8A3x8AAP7///////////////////////////////////////////////////8/////f///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////",
+      );
+      const land = [],
+        rad = Math.PI / 180,
+        tau = 2 * Math.PI;
+      for (let i = 0; i < 64800; i++)
+        if (mask.charCodeAt(i >> 3) & (1 << i % 8)) {
+          const l = ((i % 360) - 179.5) * rad,
+            b = (89.5 - Math.floor(i / 360)) * rad;
+          land.push(Math.cos(b) * Math.cos(l), Math.cos(b) * Math.sin(l), Math.sin(b));
+        }
+      let lon = -71,
+        lat = 21,
+        drag = null,
+        mapRequest = 0;
+      const earth = $("earth"),
+        brush = earth.getContext("2d");
+      const wrap = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
+      function solar(d) {
+        const y = d.getUTCFullYear(),
+          start = Date.UTC(y, 0),
+          minutes = (+d - start) / 60000;
+        const a = (tau * (+d - start - 43200000)) / (Date.UTC(y + 1, 0) - start);
+        const { sin: s, cos: c } = Math;
+        const eq =
+          229.18 *
+          (0.000075 + 0.001868 * c(a) - 0.032077 * s(a) - 0.014615 * c(2 * a) - 0.040849 * s(2 * a));
+        return [
+          wrap(180 - ((minutes % 1440) + eq) / 4),
+          (0.006918 -
+            0.399912 * c(a) +
+            0.070257 * s(a) -
+            0.006758 * c(2 * a) +
+            0.000907 * s(2 * a) -
+            0.002697 * c(3 * a) +
+            0.00148 * s(3 * a)) /
+            rad,
+        ];
+      }
+      function fit(c) {
+        const w = c.clientWidth,
+          h = c.clientHeight,
+          d = Math.min(devicePixelRatio || 1, 2);
+        const ctx = c.getContext("2d");
+        if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) {
+          c.width = Math.round(w * d);
+          c.height = Math.round(h * d);
+        }
+        ctx.setTransform(d, 0, 0, d, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        return [ctx, w, h];
+      }
+      function renderMap() {
+        mapRequest = 0;
+        if ($("atlas").hidden || !earth.clientWidth) return;
+        const [c, w, h] = fit(earth),
+          r = Math.min(w, h) * 0.395;
+        const [sl, sb] = solar(new Date()),
+          { sin, cos } = Math;
+        const a = lon * rad,
+          b = lat * rad,
+          ca = cos(a),
+          sa = sin(a),
+          cb = cos(b),
+          sbeta = sin(b);
+        const sx = cos(sb * rad) * cos(sl * rad),
+          sy = cos(sb * rad) * sin(sl * rad),
+          sz = sin(sb * rad);
+        function project(x, y, z) {
+          const q = x * ca + y * sa;
+          return [r * (y * ca - x * sa), r * (q * sbeta - z * cb), q * cb + z * sbeta];
+        }
+        const [u, v, side] = project(sx, sy, sz);
+        function circle(x, y, size, stroke, fill) {
+          c.beginPath();
+          c.arc(x, y, size, 0, tau);
+          if (fill) {
+            c.fillStyle = fill;
+            c.fill();
+          }
+          if (stroke) {
+            c.strokeStyle = stroke;
+            c.stroke();
+          }
+        }
+        c.save();
+        c.translate(w / 2, h / 2);
+        c.lineWidth = 0.7;
+        c.fillStyle = "#406687";
+        for (let x = 0; x < w / 2; x += 17)
+          for (let y = 0; y < h / 2; y += 17)
+            if (Math.hypot(x, y) > r + 28)
+              for (const dx of [-1, 1]) for (const dy of [-1, 1]) c.fillRect(x * dx, y * dy, 1, 1);
+        circle(0, 0, r + 14, "#326380");
+        circle(0, 0, r + 4, "#2b7190");
+        for (let i = 0; i < 120; i++) {
+          c.save();
+          c.rotate((i * tau) / 120);
+          c.fillStyle = i % 10 ? "#46718f" : "#85d9ef";
+          c.fillRect(-0.5, -r - 18, 1, i % 10 ? 3 : 8);
+          c.restore();
+        }
+        c.shadowColor = "#26c7ff";
+        c.shadowBlur = 22;
+        circle(0, 0, r, "#96faff", "#06122c");
+        c.shadowBlur = 0;
+        const gradient = c.createRadialGradient(u * 0.78, v * 0.78, 0, u * 0.25, v * 0.25, r * 1.32);
+        gradient.addColorStop(0, side > 0 ? "#166884" : "#114264");
+        gradient.addColorStop(0.62, "#0d2d52");
+        gradient.addColorStop(1, "#07152c");
+        circle(0, 0, r, null, gradient);
+        c.save();
+        c.clip();
+        function path(fn, color, width = 0.65) {
+          c.beginPath();
+          let first = true;
+          for (let i = 0; i <= 240; i++) {
+            const [x, y, z] = fn((i * tau) / 240);
+            if (z < 0) {
+              first = true;
+              continue;
+            }
+            if (first) c.moveTo(x, y);
+            else c.lineTo(x, y);
+            first = false;
+          }
+          c.lineWidth = width;
+          c.strokeStyle = color;
+          c.stroke();
+        }
+        for (let i = 0; i < 12; i++) {
+          const angle = (i * tau) / 24;
+          path((t) => project(cos(t) * cos(angle), cos(t) * sin(angle), sin(t)), "#28628799");
+        }
+        for (let i = -5; i <= 5; i++) {
+          const angle = (i * tau) / 24;
+          path(
+            (t) => project(cos(t) * cos(angle), sin(t) * cos(angle), sin(angle)),
+            i ? "#28628799" : "#4d9ec1",
+          );
+        }
+        const step = Math.max(1.05, r * 0.0125);
+        for (let i = 0; i < land.length; i += 3) {
+          const x = land[i],
+            y = land[i + 1],
+            z = land[i + 2],
+            q = x * ca + y * sa,
+            front = q * cb + z * sbeta;
+          if (front <= 0) continue;
+          const light = x * sx + y * sy + z * sz;
+          c.fillStyle =
+            light < 0 ? "#4e86bc" : light < 0.2 ? "#54c0da" : light < 0.6 ? "#64e4e2" : "#9cf7e4";
+          const size = step * (0.55 + 0.45 * front);
+          c.fillRect((y * ca - x * sa) * r - size / 2, (q * sbeta - z * cb) * r - size / 2, size, size);
+        }
+        const rim = c.createRadialGradient(0, 0, r * 0.78, 0, 0, r);
+        rim.addColorStop(0, "#0daaea00");
+        rim.addColorStop(1, "#62dff875");
+        circle(0, 0, r, null, rim);
+        path(
+          (t) =>
+            project(
+              -sin(sl * rad) * cos(t) - sz * cos(sl * rad) * sin(t),
+              cos(sl * rad) * cos(t) - sz * sin(sl * rad) * sin(t),
+              cos(sb * rad) * sin(t),
+            ),
+          "#ffcf85",
+          1.4,
+        );
+        c.restore();
+        if (side > 0) {
+          c.lineWidth = 1.4;
+          circle(u, v, 7, "#ffce79", "#261a1166");
+          circle(u, v, 3, null, "#ffda84");
+        }
+        c.lineWidth = 1;
+        circle(0, 0, 5, "white");
+        c.fillStyle = "white";
+        c.fillRect(-10, 0, 6, 1);
+        c.fillRect(4, 0, 6, 1);
+        c.fillRect(0, -10, 1, 6);
+        c.fillRect(0, 4, 1, 6);
+        c.restore();
+        const coord = (n, pos, neg) => Math.abs(n).toFixed(1) + "°" + (n >= 0 ? pos : neg);
+        $("centerText").textContent = coord(lat, "N", "S") + "  " + coord(lon, "E", "W");
+      }
+      function mapSoon() {
+        if (!mapRequest) mapRequest = requestAnimationFrame(renderMap);
+      }
+      function turn(x, y) {
+        lon = wrap(x);
+        lat = Math.max(-90, Math.min(90, y));
+        mapSoon();
+      }
+      earth.onpointerdown = (e) => {
+        earth.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lon, lat };
+      };
+      earth.onpointermove = (e) => {
+        if (drag?.id !== e.pointerId) return;
+        const scale = 139 / Math.min(earth.clientWidth, earth.clientHeight);
+        turn(drag.lon - (e.clientX - drag.x) * scale, drag.lat + (e.clientY - drag.y) * scale);
+      };
+      earth.onlostpointercapture = () => (drag = null);
+      earth.onkeydown = (e) => {
+        const dir = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }[
+          e.key
+        ];
+        if (dir) {
+          e.preventDefault();
+          turn(lon + dir[0], lat + dir[1]);
+        }
+      };
+      $("sunView").onclick = () => turn(...solar(new Date()));
+      new ResizeObserver(mapSoon).observe(earth);
+      function tickMap() {
+        if ($("atlas").hidden || document.hidden) return;
+        const d = new Date();
+        $("utc").textContent = d.toISOString().slice(11, 19) + " UTC";
+        if (d.getUTCSeconds() === 0) mapSoon();
+      }
+      setInterval(tickMap, 1000);
+      const tones = ["#60e3ed", "#b6a2ff", "#ffd28d", "#70e8bc", "#86baff"];
+      native.forEach((k, i) => {
+        const b = document.createElement("button");
+        b.style.setProperty("--tone", tones[i]);
+        b.innerHTML =
+          '<div class="row">' +
+          icon(spec[k][2]) +
+          '<span id="read-' +
+          k +
+          '"></span></div><strong>' +
+          ["Sound", "Motion", "Light", "Compass", "Location"][i] +
+          '</strong><canvas aria-hidden="true" id="mini-' +
+          k +
+          '"></canvas>';
+        b.onclick = () => {
+          if (live[k]) choose(current(k) || k);
+          else if (k === "geo") page("sources");
+          else toggle(k);
+        };
+        $("rack").append(b);
+      });
+      $("quickStop").onclick = () => stopAll();
+      function rack() {
+        if ($("atlas").hidden) return;
+        $("quickStop").hidden = !Object.keys(live).length;
+        native.forEach((k, i) => {
+          const id = current(k),
+            el = $("read-" + k),
+            b = el.closest("button"),
+            trace = $("mini-" + k);
+          b.disabled = !supported(k);
+          b.dataset.has = !!id;
+          el.textContent = b.disabled
+            ? "Unavailable"
+            : pending[k]
+              ? "Cancel"
+              : frozen && live[k]
+                ? "Frozen"
+                : id
+                  ? id === k
+                    ? latest[id].v.toFixed(1) + " " + spec[id][1]
+                    : "View axes"
+                  : live[k]
+                    ? "Waiting"
+                    : k === "geo"
+                      ? "Options"
+                      : "Start";
+          const [c, w, h] = fit(trace),
+            a = series[id] || [];
+          if (!id || frozen || a.length < 2) {
+            trace.hidden = true;
+            return;
+          }
+          trace.hidden = false;
+          if (!w) return;
+          const vs = a.map((x) => x.v),
+            min = Math.min(...vs),
+            max = Math.max(...vs);
+          c.beginPath();
+          let prev = 0;
+          for (const p of a) {
+            const x = w * (1 - (now() - p.t) / 30000),
+              y = max === min ? h / 2 : 3 + ((h - 6) * (max - p.v)) / (max - min);
+            if (!prev || p.t - prev > 1200) c.moveTo(x, y);
+            else c.lineTo(x, y);
+            prev = p.t;
+          }
+          c.lineWidth = 1.7;
+          c.strokeStyle = tones[i];
+          c.stroke();
+        });
+      }
+      // Paired trials use only distinct input timestamps, with no gap filling.
+      const trials = [
+        [
+          "audio",
+          "How much does a door muffle sound?",
+          "Capture A with the door open. Close it for B. Keep your phone and a steady sound source on opposite sides in the same positions.",
+          "The difference is a change in digital RMS level. Automatic gain control, reflections and other sounds can affect it. This is not a calibrated sound insulation rating.",
+        ],
+        [
+          "motion",
+          "Which surface moves more?",
+          "Rest the phone flat on one surface for A. Move it to another for B. Let it settle before each pass.",
+          "Compare the median magnitude of linear acceleration. Surface coupling, handling and phone noise can all change the result.",
+        ],
+        [
+          "light",
+          "How does shade change the image?",
+          "Point the camera at a still object for A. Shade the object without covering the lens for B.",
+          "The result is a change in image brightness in percentage points. The camera can compensate for light changes with automatic exposure.",
+        ],
+      ];
+      let experiment = 0,
+        pass = null,
+        pair = [],
+        saved = false,
+        labMessage = "";
+      function experimentUI() {
+        const [k, title, guide, explain] = trials[experiment];
+        [...$("experiments").children].forEach((b, i) => b.classList.toggle("chosen", experiment === i));
+        $("labTitle").textContent = title;
+        $("labGuide").textContent = guide;
+        $("labExplain").textContent = explain;
+        const ready = live[k] && fresh(k) && !frozen;
+        $("take").disabled = !supported(k) || !!pending[k] || (!pass && live[k] && !ready && !frozen);
+        $("take").textContent = pass
+          ? "Cancel pass"
+          : pair.length === 2
+            ? "New comparison"
+            : pending[k]
+              ? "Requesting access…"
+              : !live[k]
+                ? "Enable " + spec[k][0].toLowerCase()
+                : frozen
+                  ? "Resume inputs"
+                  : ready
+                    ? "Capture " + (pair.length ? "B" : "A") + " · 5 seconds"
+                    : "Waiting for readings";
+        $("savePair").disabled = pair.length !== 2 || saved;
+        $("labStatus").textContent = pass
+          ? "Recording " +
+            (pair.length ? "B" : "A") +
+            " · " +
+            Math.max(0, (5000 - now() + pass.start) / 1000).toFixed(1) +
+            " s left"
+          : labMessage || (!supported(k) ? "Input unavailable" : issues[k] || "");
+        const unit = spec[k][1];
+        let summary = pair
+          .map((a, i) => (i ? "B" : "A") + " " + a.m.toFixed(k === "motion" ? 4 : 1) + " " + unit)
+          .join("   ·   ");
+        if (pair.length === 2) {
+          const diff = pair[1].m - pair[0].m;
+          summary +=
+            "\nB − A   " +
+            (diff > 0 ? "+" : "") +
+            diff.toFixed(k === "motion" ? 4 : 1) +
+            " " +
+            (k === "audio" ? "dB" : k === "light" ? "percentage points" : unit);
+        }
+        $("labResult").style.whiteSpace = "pre-line";
+        $("labResult").textContent = summary;
+        if ($("lab").hidden) return;
+        const [c, w, h] = fit($("labGraph")),
+          all = pass ? [...pair, pass] : pair,
+          vs = all.flatMap((set) => set.pts.map((p) => p.v));
+        c.font = "11px monospace";
+        c.textAlign = "center";
+        if (!vs.length) {
+          c.fillStyle = "#91a9c0";
+          c.fillText("Two passes · 5 seconds each", w / 2, h / 2 + 39);
+          for (let i = 0; i < 2; i++) {
+            const x = w / 2 + (i ? 39 : -39);
+            c.strokeStyle = c.fillStyle = tones[i * 2];
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.arc(x, h / 2 - 10, 24, 0, tau);
+            c.stroke();
+            c.font = "600 17px monospace";
+            c.fillText(i ? "B" : "A", x, h / 2 - 4);
+          }
+          return;
+        }
+        const lo = Math.min(...vs),
+          hi = Math.max(...vs);
+        for (let i = 0; i <= 4; i++) {
+          const y = 16 + ((h - 40) * i) / 4;
+          c.fillStyle = "#213550";
+          c.fillRect(0, y, w, 1);
+        }
+        c.fillStyle = "#abc3d9";
+        c.textAlign = "left";
+        c.fillText(hi.toPrecision(4) + " " + unit, 6, 12);
+        c.textAlign = "right";
+        c.fillText(lo.toPrecision(4) + " " + unit, w - 6, h - 27);
+        c.textAlign = "center";
+        all.forEach(({ pts }, i) => {
+          c.beginPath();
+          c.strokeStyle = c.fillStyle = tones[i * 2];
+          c.lineWidth = 2;
+          pts.forEach((p, j) => {
+            const x = 4 + ((w - 8) * p.t) / 5000,
+              y = hi === lo ? h / 2 : 16 + ((h - 40) * (hi - p.v)) / (hi - lo);
+            if (j) c.lineTo(x, y);
+            else c.moveTo(x, y);
+          });
+          c.stroke();
+          c.fillText((i ? "B" : "A") + " · " + pts.length + " readings", w * (i ? 0.75 : 0.25), h - 6);
+        });
+      }
+      function resetPair(msg = "") {
+        pair = [];
+        pass = null;
+        saved = false;
+        labMessage = msg;
+        experimentUI();
+      }
+      function cancelPass() {
+        if (pass) {
+          pass = null;
+          labMessage = "Interrupted. Capture this pass again.";
+          experimentUI();
+        }
+      }
+      function collectPass(t) {
+        if (!pass) return;
+        const k = trials[experiment][0],
+          p = latest[k],
+          pts = pass.pts;
+        if (!fresh(k) || frozen || live[k] !== pass.token || t - pass.last > 600) {
+          cancelPass();
+          return;
+        }
+        if (p.t > pass.last && p.t <= pass.start + 5000) {
+          pts.push({ t: p.t - pass.start, v: p.v });
+          pass.last = p.t;
+          pass.time = p.time;
+        }
+        if (t - pass.start >= 5000) {
+          if (pts.length < 18 || pass.last - pass.start < 4500) {
+            cancelPass();
+            return;
+          }
+          pass.m = median(pts.map((p) => p.v));
+          delete pass.token;
+          pair.push(pass);
+          pass = null;
+          labMessage =
+            pair.length === 1 ? "Change one condition, then capture B." : "Both passes complete.";
+        }
+      }
+      $("take").onclick = async () => {
+        const k = trials[experiment][0];
+        if (pass) return cancelPass();
+        if (pair.length === 2) return resetPair();
+        if (!live[k]) {
+          await toggle(k);
+          experimentUI();
+          return;
+        }
+        if (frozen) {
+          $("pause").click();
+          return;
+        }
+        if (!fresh(k)) return;
+        const start = now();
+        pass = { start, last: start, token: live[k], pts: [] };
+        experimentUI();
+      };
+      $("restart").onclick = () => resetPair();
+      [...$("experiments").children].forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            if (i !== experiment) {
+              experiment = i;
+              resetPair();
+            }
+          }),
+      );
+      $("savePair").onclick = () => {
+        if (saved || pair.length !== 2) return;
+        const k = trials[experiment][0];
+        for (const [i, a] of pair.entries()) {
+          appendEntry({
+            time: a.time,
+            event: i ? "Trial B" : "Trial A",
+            source: k === "light" ? "camera estimate" : "device",
+            channel: k,
+            value: a.m,
+            unit: spec[k][1],
+            peakHz: null,
+            sampleRate: null,
+            fftSize: null,
+            band: null,
+            note: "5 s median · " + a.pts.length + " readings · " + trials[experiment][1],
+          });
+        }
+        saved = true;
+        labMessage = "Saved both medians to the field log.";
+        experimentUI();
+      };
+      new ResizeObserver(() => {
+        if (!$("lab").hidden) experimentUI();
+      }).observe($("labGraph"));
+      tickMap();
+      mapSoon();
       initFFT();
       ui();
       resize();
