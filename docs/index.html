@@ -429,6 +429,65 @@
           font-size: 21px;
         }
       }
+      #health {
+        background: #102526;
+        border-radius: 18px;
+        color: white;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      #health p,
+      #health small {
+        color: #bbd4cf;
+      }
+      #health button {
+        color: #c5ffdb;
+        border-color: #48716b;
+      }
+      #report {
+        font: 12px/1.75 var(--mono);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        margin: 10px 0;
+        color: var(--mint);
+      }
+      #physical {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      #physical button {
+        font: 12px var(--mono);
+        background: #e5ebe4;
+        padding: 7px 10px;
+      }
+      #physical button.chosen {
+        background: var(--ink);
+        color: white;
+      }
+      #physical:empty {
+        display: none;
+      }
+      #diagnostic {
+        font-size: 12px;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 360px) {
+        .brand {
+          font-size: 18px;
+        }
+        header {
+          gap: 4px;
+        }
+        .status {
+          font-size: 10px;
+          padding: 6px;
+        }
+        #video {
+          width: 32px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -482,6 +541,8 @@
             ><button id="snap" data-icon="camera" aria-label="Save chart as PNG"></button>
           </div>
           <button class="wide" hidden id="resumeAudio">Resume microphone</button>
+          <div id="physical"></div>
+          <p id="diagnostic"></p>
           <p id="info"></p>
         </div>
         <aside>
@@ -545,9 +606,25 @@
       <section id="sources" hidden>
         <h1>Inputs</h1>
         <p>
-          Enable each sensor separately. Processing stays on this device. No audio, video or location is
-          saved. Leaving the page stops capture.
+          Enable one input at a time. No audio, images or coordinates are saved. Leaving the page stops
+          capture.
         </p>
+        <div id="health">
+          <div class="row">
+            <h2>Device check</h2>
+            <span class="micro" style="color: #bbd4cf">FS 3</span>
+          </div>
+          <p>
+            Allow access below. Move the phone gently, speak and vary the light. Only incoming samples
+            count. Open Monitor to inspect individual channels.
+          </p>
+          <div id="report"></div>
+          <div class="row">
+            <button id="copyCheck">Copy check</button><button id="awake" hidden>Keep awake</button>
+          </div>
+          <small>Report includes status and sample counts only.</small>
+        </div>
+        <button id="stop" class="wide dark">Stop all inputs</button>
         <div id="inputs"></div>
         <div class="card">
           <div class="row">
@@ -587,7 +664,6 @@
             </p>
           </details>
         </div>
-        <button id="stop" class="wide">Stop all inputs</button>
       </section>
       <section id="log" hidden>
         <div class="row">
@@ -665,6 +741,7 @@
           .forEach((b) => b.classList.toggle("chosen", b.dataset.page === id));
         scrollTo(0, 0);
         if (id === "log") list();
+        if (id === "sources") diagnostics();
         draw();
       }
       document.querySelectorAll("[data-page]").forEach((b) => (b.onclick = () => page(b.dataset.page)));
@@ -704,12 +781,51 @@
           "sun",
           "Average camera brightness. Auto-exposure changes this reading. No infrared, UV or lux measurement.",
         ],
+        geo: [
+          "Position accuracy",
+          "m",
+          "radio",
+          "Optional location permission. Shows horizontal accuracy and available altitude, speed and course. These values can be logged. Coordinates are never displayed, stored or exported.",
+        ],
+        altitude: ["Altitude", "m"],
+        vertical: ["Altitude accuracy", "m"],
+        speed: ["Ground speed", "m/s"],
+        course: ["Course", "°"],
+        ax: ["Linear X", "m/s²"],
+        ay: ["Linear Y", "m/s²"],
+        az: ["Linear Z", "m/s²"],
+        gx: ["Total X", "m/s²"],
+        gy: ["Total Y", "m/s²"],
+        gz: ["Total Z", "m/s²"],
+        gravity: ["Including gravity", "m/s²"],
+        rx: ["Rotation α", "°/s"],
+        ry: ["Rotation β", "°/s"],
+        rz: ["Rotation γ", "°/s"],
+        alpha: ["Orientation α", "°"],
+        beta: ["Tilt β", "°"],
+        gamma: ["Tilt γ", "°"],
+        accuracy: ["Heading accuracy", "°"],
+        red: ["Red", "%"],
+        green: ["Green", "%"],
+        blue: ["Blue", "%"],
+        contrast: ["Luma spread", "%"],
         ...ext,
       };
       $("schema").textContent = Object.entries(ext)
         .map(([k, [n, u]]) => k + " · " + n + " (" + u + ")")
         .join("\n");
-      const native = ["audio", "motion", "light", "heading"],
+      const family = {
+        audio: ["audio"],
+        motion: ["motion", "ax", "ay", "az", "gravity", "gx", "gy", "gz", "rotation", "rx", "ry", "rz"],
+        light: ["light", "red", "green", "blue", "contrast"],
+        heading: ["heading", "accuracy", "alpha", "beta", "gamma"],
+        geo: ["geo", "altitude", "vertical", "speed", "course"],
+      };
+      const owner = Object.fromEntries(
+        Object.entries(family).flatMap(([k, keys]) => keys.map((id) => [id, k])),
+      );
+      const angular = (k) => ["heading", "course", "alpha", "beta", "gamma"].includes(k);
+      const native = Object.keys(family),
         live = {},
         pending = {},
         series = {},
@@ -743,32 +859,282 @@
       frame.width = 48;
       frame.height = 36;
       const pix = frame.getContext("2d", { willReadFrequently: true });
-      const fresh = (k) => !!latest[k] && now() - latest[k].t < (k === "audio" ? 500 : 2200);
+      const counts = {},
+        issues = {},
+        timing = {};
+      let wake,
+        chipKey = "",
+        watchId = null;
+      const supported = (k) =>
+        isSecureContext &&
+        {
+          audio:
+            !!navigator.mediaDevices?.getUserMedia &&
+            !!(window.AudioContext || window.webkitAudioContext),
+          motion: !!window.DeviceMotionEvent,
+          light: !!navigator.mediaDevices?.getUserMedia,
+          heading: !!window.DeviceOrientationEvent,
+          geo: !!navigator.geolocation,
+        }[k];
+      const current = (k) => family[k]?.find(fresh);
+      function report() {
+        return native
+          .map((k) => {
+            const count = counts[k] || 0;
+            const status =
+              issues[k] ||
+              (!supported(k)
+                ? "Unavailable"
+                : pending[k]
+                  ? "Requesting"
+                  : !live[k]
+                    ? "Off"
+                    : frozen
+                      ? "Frozen"
+                      : current(k)
+                        ? "Receiving"
+                        : count
+                          ? "Stale"
+                          : "Waiting");
+            const label =
+              k === "heading" && live.heading && current(k) && !fresh("heading")
+                ? "Orientation only"
+                : k === "motion" && live.motion && !fresh("motion") && current(k)
+                  ? spec[current(k)][0]
+                  : spec[k][0];
+            return label + " · " + status + (count ? " · " + count + " updates" : "");
+          })
+          .join("\n");
+      }
+      $("copyCheck").onclick = async () => {
+        const check = "Fieldscope FS 3 · " + new Date().toISOString() + "\n" + report();
+        try {
+          await navigator.clipboard.writeText(check);
+          say("Device check copied");
+        } catch {
+          prompt("Copy this device check", check);
+        }
+      };
+      $("awake").hidden = !navigator.wakeLock;
+      $("awake").onclick = async () => {
+        try {
+          if (wake) {
+            await wake.release();
+            return;
+          }
+          wake = await navigator.wakeLock.request("screen");
+          $("awake").textContent = "Allow sleep";
+          wake.onrelease = () => {
+            wake = null;
+            $("awake").textContent = "Keep awake";
+          };
+        } catch {
+          say("Screen wake lock unavailable. Keep this page open.");
+        }
+      };
+      function countInput(k, t = now()) {
+        if (frozen) return;
+        counts[k] = (counts[k] || 0) + 1;
+        const times = (timing[k] ??= []);
+        times.push(t);
+        while (times.length && times[0] < t - 3000) times.shift();
+      }
+      function diagnostics() {
+        if (!$("sources").hidden) $("report").textContent = report();
+        const group = owner[selected],
+          keys = (family[group] || []).filter((k) => latest[k]);
+        const signature = selected + "|" + keys.join();
+        if (chipKey !== signature) {
+          chipKey = signature;
+          $("physical").replaceChildren();
+          if (keys.length > 1)
+            for (const id of keys) {
+              const b = document.createElement("button");
+              b.textContent = spec[id][0];
+              b.classList.toggle("chosen", selected === id);
+              b.onclick = () => {
+                selected = id;
+                cursor = null;
+                cal = null;
+                ui();
+              };
+              $("physical").append(b);
+            }
+        }
+        const times = timing[group] || [],
+          span = times.at(-1) - times[0];
+        const details = [];
+        if (fresh(selected) && !frozen) {
+          if (group === "audio") {
+            const settings = stream.getAudioTracks()[0].getSettings();
+            details.push(rate + " Hz audio context", N + " samples");
+            if (settings.sampleRate) details.push(settings.sampleRate + " Hz track");
+            for (const [id, name] of [
+              ["echoCancellation", "echo"],
+              ["noiseSuppression", "denoise"],
+              ["autoGainControl", "AGC"],
+            ])
+              if (typeof settings[id] === "boolean")
+                details.push(name + " " + (settings[id] ? "on" : "off"));
+          } else if (span > 500)
+            details.push((((times.length - 1) * 1000) / span).toFixed(1) + " updates/s");
+          if (group === "light") details.push($("video").videoWidth + " × " + $("video").videoHeight);
+          if (group === "motion" && fresh("ax"))
+            details.push(
+              ["ax", "ay", "az"].map((k) => latest[k].v.toFixed(2)).join(" / ") + " m/s² XYZ",
+            );
+          if (group === "heading" && fresh("accuracy"))
+            details.push("Heading accuracy ±" + latest.accuracy.v.toFixed(1) + "°");
+        }
+        if (fresh(selected) && !frozen && fast[selected]) {
+          if (lastChannel !== selected || now() - lastScan > 1000) {
+            scanText = rhythm(selected);
+            lastChannel = selected;
+            lastScan = now();
+          }
+          if (scanText) details.push(scanText);
+        }
+        $("diagnostic").textContent = details.join(" · ");
+      }
+      function vector(ids, v) {
+        if (!v.every(Number.isFinite)) return false;
+        ids.forEach((id, i) => sample(id, v[i]));
+        return true;
+      }
+      const fresh = (k) =>
+        !!latest[k] && now() - latest[k].t < (k === "audio" ? 500 : owner[k] === "geo" ? 5500 : 2200);
       function sample(k, v) {
         if (frozen || !Number.isFinite(v)) return;
-        latest[k] = { t: now(), time: new Date().toISOString(), v };
+        const t = now();
+        latest[k] = { t, time: new Date().toISOString(), v };
+        if (owner[k] === "motion" || owner[k] === "light") {
+          const pts = (fast[k] ??= []);
+          pts.push({ t, v });
+          while (pts.length > 600 || pts[0].t < t - 4000) pts.shift();
+        }
+      }
+      // Use real event times for the short-window periodogram. Do not fill gaps.
+      const fast = {};
+      let lastScan = 0,
+        lastChannel = "",
+        scanText = "";
+      function rhythm(k) {
+        const pts = fast[k],
+          n = pts?.length;
+        if (!n || n < 40) return "";
+        const start = pts[0].t,
+          span = (pts[n - 1].t - start) / 1000;
+        if (span < 3) return "";
+        const dt = span / (n - 1);
+        if (pts.some((p, i) => i && p.t - pts[i - 1].t > 3000 * dt))
+          return "Irregular samples · frequency withheld";
+        const mean = pts.reduce((s, p) => s + p.v, 0) / n;
+        const energy = pts.reduce((s, p) => s + (p.v - mean) ** 2, 0);
+        if (energy < 1e-10) return "";
+        let strength = 0,
+          peakHz = 0;
+        for (let b = 4; b < 0.4 * (n - 1); b++) {
+          let x = 0,
+            y = 0;
+          for (const p of pts) {
+            const phase = (2 * Math.PI * b * (p.t - start)) / (1000 * span);
+            x += (p.v - mean) * Math.cos(phase);
+            y += (p.v - mean) * Math.sin(phase);
+          }
+          const power = (2 * (x * x + y * y)) / (energy * n);
+          if (power > strength) {
+            strength = power;
+            peakHz = b / span;
+          }
+        }
+        return strength > 0.35
+          ? "Strongest repeating change ≈ " + peakHz.toFixed(1) + " Hz · aliasing possible"
+          : "";
       }
       function motion(e) {
         if (!live.motion || !e.isTrusted) return;
         const a = e.acceleration,
           r = e.rotationRate;
-        if (a && [a.x, a.y, a.z].every(Number.isFinite)) sample("motion", Math.hypot(a.x, a.y, a.z));
-        if (r && [r.alpha, r.beta, r.gamma].every(Number.isFinite)) {
-          sample("rotation", Math.hypot(r.alpha, r.beta, r.gamma));
-          if (selected === "motion" && !fresh("motion") && !frozen) {
-            selected = "rotation";
-            cal = null;
-            ui();
-          }
+        const g = e.accelerationIncludingGravity;
+        let ok = false;
+        if (a && vector(["ax", "ay", "az"], [a.x, a.y, a.z])) {
+          sample("motion", Math.hypot(a.x, a.y, a.z));
+          ok = true;
         }
+        if (g && vector(["gx", "gy", "gz"], [g.x, g.y, g.z])) {
+          sample("gravity", Math.hypot(g.x, g.y, g.z));
+          ok = true;
+        }
+        if (r && vector(["rx", "ry", "rz"], [r.alpha, r.beta, r.gamma])) {
+          sample("rotation", Math.hypot(r.alpha, r.beta, r.gamma));
+          ok = true;
+        }
+        if (ok) countInput("motion");
       }
       function compass(e) {
-        if (!live.heading || !e.isTrusted) return;
+        if (!live.heading || !e.isTrusted || frozen) return;
         const h = e.webkitCompassHeading,
           a = e.webkitCompassAccuracy;
-        if (Number.isFinite(h) && h >= 0 && h < 360 && (a == null || (Number.isFinite(a) && a >= 0)))
+        let ok = false;
+        if (Number.isFinite(h) && h >= 0 && h < 360 && (a == null || (Number.isFinite(a) && a >= 0))) {
           sample("heading", h);
-        else delete latest.heading;
+          ok = true;
+          if (Number.isFinite(a)) sample("accuracy", a);
+          else delete latest.accuracy;
+        } else {
+          delete latest.heading;
+          delete latest.accuracy;
+        }
+        for (const key of ["alpha", "beta", "gamma"]) {
+          if (Number.isFinite(e[key])) {
+            sample(key, e[key]);
+            ok = true;
+          } else delete latest[key];
+        }
+        if (ok) countInput("heading");
+      }
+      function startPosition(token) {
+        watchId = navigator.geolocation.watchPosition(
+          (p) => {
+            if (
+              token !== live.geo ||
+              frozen ||
+              !Number.isFinite(p.timestamp) ||
+              Date.now() - p.timestamp > 5000 ||
+              p.timestamp <= token.last
+            )
+              return;
+            token.last = p.timestamp;
+            const c = p.coords;
+            let ok = false;
+            for (const [id, v] of Object.entries({
+              geo: c.accuracy,
+              altitude: c.altitude,
+              vertical: c.altitudeAccuracy,
+              speed: c.speed,
+              course: c.speed > 0 ? c.heading : null,
+            })) {
+              if (Number.isFinite(v) && (id === "altitude" || v >= 0) && (id !== "course" || v < 360)) {
+                sample(id, v);
+                latest[id].time = new Date(p.timestamp).toISOString();
+                latest[id].t = now() - Math.max(0, Date.now() - p.timestamp);
+                ok = true;
+              } else delete latest[id];
+            }
+            if (ok) {
+              delete issues.geo;
+              countInput("geo");
+            }
+          },
+          (err) => {
+            if (live.geo !== token) return;
+            issues.geo = err.code === 1 ? "Denied" : "No fix";
+            if (err.code === 1) end("geo");
+            ui();
+            say("Location " + issues.geo.toLowerCase());
+          },
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+        );
       }
       function clearAudio() {
         if (!firstFrame) {
@@ -782,7 +1148,28 @@
       function end(k) {
         delete pending[k];
         delete live[k];
+        delete timing[k];
+        if (k === "geo" && watchId != null) {
+          navigator.geolocation.clearWatch(watchId);
+          watchId = null;
+        }
+        for (const id of family[k] || []) {
+          delete fast[id];
+          delete latest[id];
+          delete series[id];
+          delete ref[id];
+          delete recently[id];
+        }
+        if (owner[selected] === k) {
+          frozen = false;
+          cal = null;
+          cursor = null;
+        }
         if (!Object.keys(live).length) recording = false;
+        if (k === owner[lastChannel]) {
+          lastChannel = "";
+          scanText = "";
+        }
         if (k === "heading") removeEventListener("deviceorientation", compass);
         delete latest[k];
         delete ref[k];
@@ -843,6 +1230,7 @@
         ui();
       }
       function stopAll() {
+        wake?.release().catch(() => {});
         for (const k of [...native, "hub"]) end(k);
         view = 0;
         recording = false;
@@ -858,18 +1246,26 @@
       async function toggle(k) {
         if (live[k] || pending[k]) {
           end(k);
-          if (k === selected || (k === "motion" && selected === "rotation"))
-            choose(Object.keys(latest)[0] || "audio");
+          if (owner[selected] === k) {
+            selected = Object.keys(latest).find(fresh) || "audio";
+            view = selected === "audio" ? 0 : 2;
+          }
           if (!Object.keys(live).length) recording = false;
           ui();
           return;
         }
 
+        const stay = !$("sources").hidden;
+        delete issues[k];
+        counts[k] = 0;
         const token = (pending[k] = {});
         ui();
         try {
           if (!isSecureContext) throw Error("Open over HTTPS to enable sensors.");
-          if (k === "motion" || k === "heading") {
+          if (k === "geo") {
+            if (!navigator.geolocation) throw Error("Location unavailable");
+            startPosition(token);
+          } else if (k === "motion" || k === "heading") {
             const orient = k === "heading",
               api = orient ? window.DeviceOrientationEvent : window.DeviceMotionEvent;
             if (!api) throw Error("Sensor unavailable in this browser.");
@@ -878,7 +1274,8 @@
             if (token !== pending[k]) return;
             addEventListener(orient ? "deviceorientation" : "devicemotion", orient ? compass : motion);
             setTimeout(() => {
-              if (live[k] === token && !latest[k] && (orient || !latest.rotation)) {
+              if (live[k] === token && !counts[k] && !frozen) {
+                issues[k] = "No readings";
                 end(k);
                 reset();
                 say(
@@ -901,6 +1298,7 @@
                 : {
                     video: {
                       facingMode: { ideal: "environment" },
+                      frameRate: { ideal: 60 },
                       width: { ideal: 320 },
                       height: { ideal: 240 },
                     },
@@ -935,7 +1333,7 @@
             } else {
               cam = s;
               s.getVideoTracks()[0].onmute = () => {
-                if (live.light === token && !frozen) delete latest.light;
+                if (live.light === token && !frozen) for (const id of family.light) delete latest[id];
               };
               $("video").hidden = false;
               $("video").srcObject = s;
@@ -946,6 +1344,7 @@
                 const next = (_, meta) => {
                   if (live.light !== token) return;
                   cameraFrame = meta.presentedFrames;
+                  captureLight();
                   videoCallback = video.requestVideoFrameCallback(next);
                 };
                 videoCallback = video.requestVideoFrameCallback(next);
@@ -955,9 +1354,19 @@
           if (token !== pending[k]) return;
           delete pending[k];
           live[k] = token;
-          choose(k);
+          if (stay) {
+            selected = k;
+            view = k === "audio" ? 0 : 2;
+            reset();
+          } else choose(k);
         } catch (e) {
           if (token === pending[k]) {
+            issues[k] =
+              e.name === "NotAllowedError" || /denied/i.test(e.message)
+                ? "Denied"
+                : e.name === "NotFoundError"
+                  ? "No device"
+                  : "Unavailable";
             end(k);
             ui();
             say(
@@ -1076,7 +1485,7 @@
           $("resolution").textContent = "Start the microphone to read its sample rate.";
           return;
         }
-        hi = Math.min(rate / 2, Number(band) || 20000);
+        hi = Math.min(rate / 2, Number(band) || (band === "full" ? rate / 2 : 20000));
         audioReadyAt = ctx.currentTime + N / rate;
         delete latest.audio;
         $("resolution").textContent =
@@ -1174,6 +1583,7 @@
             : null;
         firstFrame = false;
         sample("audio", level);
+        countInput("audio");
         waterfall();
       }
       const canvas = $("plot"),
@@ -1227,7 +1637,8 @@
           g.fillText(s, x, y);
         }
         if (!valid) {
-          const enabled = live[selected] || ext[selected] || (selected === "rotation" && live.motion);
+          const enabled =
+            live[owner[selected]] || ext[selected] || (selected === "rotation" && live.motion);
           const message = pending[selected]
             ? "Waiting for permission"
             : enabled
@@ -1498,7 +1909,9 @@
               ? $("band").value === "20"
                 ? "* Sub-20 Hz bins cannot confirm infrasound. Use an external pressure sensor."
                 : "Drag to inspect. Double-tap to clear. Levels are digital, not sound pressure."
-              : spec[selected][3] || "Receiver value · Unverified calibration.");
+              : spec[selected][3] ||
+                spec[owner[selected]]?.[3] ||
+                "Receiver value · Unverified calibration.");
         $("linkState").textContent = live.hub ? "Connected" : ws ? "Connecting" : "Offline";
         $("link").textContent = ws ? "Disconnect" : "Connect receiver";
         $("record").textContent = recording ? "Stop recording" : "Record 1 Hz";
@@ -1507,11 +1920,7 @@
           : "Field log";
         $("channels").replaceChildren();
         $("inputs").replaceChildren();
-        for (const k of [
-          ...native,
-          ...(latest.rotation ? ["rotation"] : []),
-          ...Object.keys(ext).filter((k) => latest[k]),
-        ]) {
+        for (const k of [...native, ...Object.keys(ext).filter((k) => latest[k])]) {
           const [name, u, i, desc] = spec[k],
             b = document.createElement("button");
           b.className = "strip";
@@ -1524,8 +1933,7 @@
             '</small></div><b id="out-' +
             k +
             '">—</b>';
-          b.onclick = () =>
-            live[k] || latest[k] ? choose(k) : k === "rotation" ? page("sources") : toggle(k);
+          b.onclick = () => (live[k] || latest[k] ? choose(current(k) || k) : toggle(k));
           $("channels").append(b);
           if (native.includes(k)) {
             const div = document.createElement("div");
@@ -1538,6 +1946,11 @@
               "</button></div><p>" +
               desc +
               "</p>";
+            if (!supported(k)) {
+              div.querySelector("button").disabled = true;
+              div.querySelector("button").textContent = "Unavailable";
+              b.disabled = true;
+            }
             div.querySelector("button").onclick = () => toggle(k);
             $("inputs").append(div);
           }
@@ -1546,6 +1959,7 @@
         draw();
       }
       function refresh() {
+        diagnostics();
         const ready = Object.keys(latest).some(fresh),
           active = Object.keys(live).length;
         if (!ready && !frozen) $("clock").textContent = "—";
@@ -1566,20 +1980,25 @@
         for (const k in spec) {
           const el = $("out-" + k);
           if (el)
-            el.textContent = fresh(k)
-              ? latest[k].v.toFixed(1) + " " + spec[k][1]
-              : pending[k]
-                ? "Starting"
-                : live[k] || ext[k]
-                  ? "No data"
-                  : "Enable +";
+            el.textContent =
+              native.includes(k) && !supported(k)
+                ? "Unavailable"
+                : fresh(k)
+                  ? latest[k].v.toFixed(1) + " " + spec[k][1]
+                  : pending[k]
+                    ? "Starting"
+                    : current(k)
+                      ? "View readings"
+                      : live[k] || ext[k]
+                        ? "No data"
+                        : "Enable +";
         }
         $("mark").disabled = $("add").disabled = !fresh(selected) || frozen;
-        $("base").disabled = selected === "heading" || frozen || !fresh(selected) || !!cal;
+        $("base").disabled = angular(selected) || frozen || !fresh(selected) || !!cal;
         $("base").textContent = cal
           ? "Sampling · " + Math.ceil((10000 - now() + cal.start) / 1000) + " s"
           : "Capture baseline";
-        $("base").hidden = selected === "heading";
+        $("base").hidden = angular(selected);
         const r = ref[selected];
         $("ref").textContent = r
           ? "Median " + r.m.toFixed(2) + " · robust spread " + r.s.toFixed(3) + " " + spec[selected][1]
@@ -1588,7 +2007,7 @@
           ? "Normalized audio entropy " + entropy.toFixed(3) + " · " + rate + " Hz sampling"
           : "Enable audio for spectral statistics.";
         let correlations = [];
-        const seq = fresh(selected) && selected !== "heading" ? series[selected] || [] : [];
+        const seq = fresh(selected) && !angular(selected) ? series[selected] || [] : [];
         let diff = 0,
           nDiff = 0;
         for (let i = 1; i < seq.length; i++) {
@@ -1610,8 +2029,8 @@
             i++
           )
             bandSum += power[i];
-          detail +=
-            " · Band RMS " + (10 * Math.log10(Math.max(1e-14, bandSum / 3))).toFixed(1) + " dBFS";
+          if (bandSum > 0)
+            detail += " · Band RMS " + (10 * Math.log10(bandSum / 3)).toFixed(1) + " dBFS";
           if (peak) {
             const lag = Math.round(rate / peak);
             if (lag < N / 2) {
@@ -1635,7 +2054,7 @@
         }
         $("detail").textContent = detail;
         for (const k of Object.keys(series)) {
-          if (k === selected || k === "heading" || selected === "heading") continue;
+          if (k === selected || angular(k) || angular(selected)) continue;
           const xs = series[selected] || [],
             ys = new Map(series[k].map((p) => [p.t, p.v]));
           let a = 0,
@@ -1725,7 +2144,7 @@
         }
         for (const k in latest) {
           if (!fresh(k) || series[k]?.at(-1)?.stamp === latest[k].t) continue;
-          if (k === "rotation" && !series[k]) ui();
+
           const a = (series[k] ??= []),
             v = latest[k].v;
           a.push({ t, v, stamp: latest[k].t });
@@ -1809,7 +2228,7 @@
         const item = {
           time: latest[k].time,
           event,
-          source: ext[k] ? "receiver" : k === "light" ? "camera estimate" : "device",
+          source: ext[k] ? "receiver" : owner[k] === "light" ? "camera estimate" : "device",
           channel: k,
           value: latest[k].v,
           unit: spec[k][1],
@@ -1904,35 +2323,62 @@
       let tick = 0,
         slow = 0,
         logTime = 0;
+      function captureLight() {
+        if (!live.light || frozen || document.hidden) return;
+        const video = $("video");
+        const frameTime = video.requestVideoFrameCallback ? cameraFrame : video.currentTime;
+        if (
+          live.light &&
+          video.readyState >= 2 &&
+          !video.paused &&
+          video.videoWidth &&
+          video.videoHeight &&
+          !cam.getVideoTracks()[0].muted &&
+          frameTime >= 0 &&
+          frameTime !== lastVideoTime
+        ) {
+          lastVideoTime = frameTime;
+          pix.drawImage($("video"), 0, 0, 48, 36);
+          const pixels = pix.getImageData(0, 0, 48, 36).data;
+          let sum = 0,
+            sq = 0,
+            r = 0,
+            g = 0,
+            b = 0;
+          const size = pixels.length / 4;
+          for (let i = 0; i < pixels.length; i += 4) {
+            const y = 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+            r += pixels[i];
+            g += pixels[i + 1];
+            b += pixels[i + 2];
+            sum += y;
+            sq += y * y;
+          }
+          const scale = 100 / (255 * size);
+          sample("light", scale * sum);
+          sample("red", scale * r);
+          sample("green", scale * g);
+          sample("blue", scale * b);
+          sample("contrast", (100 * Math.sqrt(Math.max(0, sq / size - (sum / size) ** 2))) / 255);
+          countInput("light");
+        }
+      }
       function loop(t) {
         requestAnimationFrame(loop);
+        if (live.light && !$("video").requestVideoFrameCallback) captureLight();
         if (document.hidden || !Object.keys(live).length || t - tick < (N > 16384 ? 95 : 48)) return;
         tick = t;
         if (!frozen) {
           if (live.audio) analyze();
-          if (live.light && ($("video").paused || cam.getVideoTracks()[0].muted)) delete latest.light;
+          if (native.includes(selected) && !latest[selected] && current(selected)) {
+            selected = current(selected);
+            cal = null;
+            ui();
+          }
+          if (live.light && ($("video").paused || cam.getVideoTracks()[0].muted))
+            for (const id of family.light) delete latest[id];
           if (t - slow >= 190) {
             slow = t;
-            const video = $("video");
-            const frameTime = video.requestVideoFrameCallback ? cameraFrame : video.currentTime;
-            if (
-              live.light &&
-              video.readyState >= 2 &&
-              !video.paused &&
-              video.videoWidth &&
-              video.videoHeight &&
-              !cam.getVideoTracks()[0].muted &&
-              frameTime >= 0 &&
-              frameTime !== lastVideoTime
-            ) {
-              lastVideoTime = frameTime;
-              pix.drawImage($("video"), 0, 0, 48, 36);
-              const pixels = pix.getImageData(0, 0, 48, 36).data;
-              let sum = 0;
-              for (let i = 0; i < pixels.length; i += 4)
-                sum += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
-              sample("light", (100 * sum) / (255 * 48 * 36));
-            }
             collect(t);
             refresh();
             if (recording && t - logTime >= 1000) {
